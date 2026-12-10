@@ -29,6 +29,8 @@ En planificación; el desarrollo arranca el 14 de diciembre de 2026.
 
 Requiere Docker. Copia `.env.example` a `.env`, define `POSTGRES_PASSWORD` y ejecuta `docker compose up --build` => la web queda en http://localhost:3000 y la API en http://localhost:8000 (salud en `/health`).
 
+Los modelos de lenguaje salen de `CHAT_MODEL` y `EMBEDDING_MODEL` en `.env`. En local se usan con Ollama: instálalo, descarga con `ollama pull` los modelos de `.env.example` y comprueba la conexión con `uv run python -m ariadna.llm` desde `api/`. Para usar Claude basta con cambiar `CHAT_MODEL` y poner `ANTHROPIC_API_KEY`.
+
 ## Documentación
 
 - [Diseño y decisiones](docs/arquitectura.md)
