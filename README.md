@@ -29,3 +29,4 @@ En planificación; el desarrollo arranca el 14 de diciembre de 2026.
 
 - [Diseño y decisiones](docs/arquitectura.md)
 - [Plan y calendario](docs/plan.md)
+- [Guía desde cero](docs/guia.md)
