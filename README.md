@@ -1,0 +1,31 @@
+# Ariadna
+
+Asistente de conocimiento interno para equipos. Responde preguntas sobre los documentos de la empresa (GitHub y Google Drive) respetando los permisos que cada persona tiene en el origen, y ejecuta acciones (abrir un issue, publicar en Slack) solo con aprobación humana.
+
+## Qué resuelve
+
+Los asistentes RAG de empresa suelen fallar en producción por tres motivos: pierden los permisos al indexar (=> un empleado lee lo que no debería), obedecen instrucciones escondidas en los documentos (prompt injection indirecta) y nadie mide si responden bien. Ariadna está construida alrededor de esos tres problemas.
+
+## Capacidades
+
+- **Permisos del origen:** cada fragmento indexado conserva los permisos de su documento, y el filtro se aplica dentro de la búsqueda, nunca en el prompt.
+- **Multiorganización:** cada organización está aislada en la base de datos (Row Level Security).
+- **Índice al día:** sincronización incremental por webhooks y reconciliación periódica.
+- **Búsqueda híbrida:** texto completo y vectores con reranking; cada respuesta cita sus fuentes.
+- **Agente con límites:** resuelve preguntas de varios pasos con tope de pasos y de tiempo; las escrituras esperan aprobación y quedan auditadas.
+- **Evals en CI:** dataset de referencia y batería de ataques (fugas entre usuarios y organizaciones, inyección) que bloquean el merge si fallan.
+- **Servidor MCP:** la búsqueda con permisos también está disponible para otros agentes.
+- **Proveedor intercambiable:** Anthropic, OpenAI u Ollama por configuración.
+
+## Stack
+
+Python y FastAPI, Next.js, PostgreSQL (pgvector y búsqueda de texto completo), LiteLLM, OpenTelemetry y Docker.
+
+## Estado
+
+En planificación; el desarrollo arranca el 14 de diciembre de 2026.
+
+## Documentación
+
+- [Diseño y decisiones](docs/arquitectura.md)
+- [Plan y calendario](docs/plan.md)

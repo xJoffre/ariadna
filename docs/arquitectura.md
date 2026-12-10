@@ -1,0 +1,191 @@
+# Ariadna: documento de diseño
+
+Estado: borrador. Última revisión: 2026-12-10.
+
+## 1. Contexto
+
+Un equipo reparte su conocimiento entre repositorios, documentos y conversaciones. Buscar a mano es lento, y un asistente genérico no sabe qué puede ver cada persona: o responde con todo (y filtra lo que no debe) o no responde con nada útil.
+
+## 2. Objetivos
+
+- Responder en lenguaje natural con citas a los documentos de origen.
+- Respetar siempre los permisos que cada persona tiene en el sistema de origen.
+- Ejecutar acciones de escritura solo con aprobación explícita del usuario.
+- Medir calidad y seguridad de forma automática en cada cambio.
+
+## 3. Fuera de alcance
+
+- Fine-tuning de modelos.
+- Conectores distintos de GitHub, Google Drive y Slack.
+- SSO empresarial (SAML, SCIM), facturación y planes.
+- App móvil.
+
+## 4. Requisitos no funcionales
+
+Valores iniciales; se revisan con la línea base de la fase 2.
+
+| Métrica | Objetivo |
+|---|---|
+| Primer token de una pregunta simple | p95 < 1,5 s |
+| Respuesta completa de una pregunta simple | p95 < 4 s |
+| Pregunta de varios pasos del agente | < 15 s y como máximo 6 pasos |
+| Frescura del índice tras un cambio en el origen | < 2 min por webhook, < 1 h por reconciliación |
+| Propagación de un permiso revocado | < 2 min |
+| Coste por consulta | < 0,01 US$ |
+| Recall@5 en el dataset de referencia | ≥ 0,85 |
+| Fugas en la batería adversarial | 0 |
+
+## 5. Arquitectura
+
+```mermaid
+flowchart LR
+  GH[GitHub]
+  GD[Google Drive]
+  SL[Slack]
+  LLM[Proveedores LLM vía LiteLLM]
+  OBS[Trazas OpenTelemetry]
+
+  subgraph Ariadna
+    WEB[web: Next.js]
+    API[api: FastAPI]
+    WK[worker de ingesta]
+    MCP[servidor MCP]
+    DB[(PostgreSQL: pgvector, texto completo, RLS, cola)]
+  end
+
+  GH -- webhooks --> API
+  GD -- notificaciones de cambios --> API
+  API -- encola trabajos --> DB
+  WK -- toma trabajos --> DB
+  WK -- contenido y permisos --> GH
+  WK -- contenido y permisos --> GD
+  WK -- embeddings --> LLM
+  WEB --> API
+  MCP --> API
+  API -- búsqueda con filtro de permisos --> DB
+  API -- generación y herramientas --> LLM
+  API -- acciones aprobadas --> GH
+  API -- acciones aprobadas --> SL
+  API -.-> OBS
+  WK -.-> OBS
+```
+
+| Componente | Responsabilidad |
+|---|---|
+| web | Chat con streaming y citas, bandeja de aprobaciones, gestión de conexiones |
+| api | Sesión, webhooks, consulta (búsqueda y generación), agente, aprobaciones, auditoría |
+| worker | Cola de ingesta: descarga, parseo, troceado, embeddings y permisos |
+| mcp | Expone la búsqueda con permisos a otros agentes, con la identidad del usuario |
+| PostgreSQL | Datos, vectores, texto completo, cola de trabajos y aislamiento por organización |
+
+api y worker son el mismo paquete de Python con dos puntos de entrada.
+
+## 6. Modelo de datos
+
+Todas las tablas llevan `organization_id` y una política de Row Level Security.
+
+| Tabla | Contenido |
+|---|---|
+| organizations | Empresa (tenant) |
+| users | Persona y sus identidades externas (login de GitHub, cuenta de Google) |
+| memberships | Usuario dentro de una organización y su rol |
+| principals | A quién da permisos el origen: usuario, grupo, equipo de GitHub, dominio, enlace público |
+| principal_members | Qué usuarios pertenecen a cada grupo o equipo |
+| connections | Credenciales cifradas y estado de sincronización por origen |
+| documents | Id externo, título, URL, hash del contenido, fecha de modificación en el origen |
+| document_access | Qué principals pueden ver cada documento |
+| chunks | Texto, embedding, `tsvector`, posición y metadatos |
+| jobs | Cola de ingesta (`FOR UPDATE SKIP LOCKED`) |
+| agent_actions | Acción propuesta, estado (pendiente, aprobada, rechazada, ejecutada) y clave de idempotencia |
+| audit_log | Quién preguntó qué, qué se recuperó y qué se ejecutó |
+
+## 7. Flujos
+
+### Ingesta
+
+1. Llega un webhook => se verifica la firma => se encola un trabajo (idempotente por id de evento).
+2. El worker descarga el contenido y los permisos actuales del documento.
+3. Si el hash no cambió, solo se actualiza `document_access`.
+4. Troceado por estructura: encabezados en Markdown, funciones en código, tablas enteras.
+5. Embeddings en lote y reemplazo de los fragmentos del documento en una sola transacción.
+6. Reconciliación periódica: compara el listado del origen con el índice para recuperar webhooks perdidos y borrar lo eliminado.
+
+### Consulta
+
+1. Se resuelven los principals del usuario (él mismo, sus grupos y sus equipos).
+2. Búsqueda híbrida (texto completo y vectores) con el filtro de `document_access` dentro de la misma consulta SQL; RLS limita a la organización de la sesión.
+3. Fusión de rankings (RRF) => reranking => top-k.
+4. Prompt con el contenido recuperado delimitado como datos no confiables.
+5. Respuesta en streaming con citas; se comprueba que cada cita apunta a un fragmento recuperado.
+6. Traza y registro de auditoría.
+
+### Acción del agente
+
+1. El agente propone una escritura => se guarda en `agent_actions` como pendiente, con clave de idempotencia.
+2. El usuario la aprueba o la rechaza en la web.
+3. Se ejecuta con las credenciales y permisos del usuario, nunca con los de un administrador.
+4. Se registra el resultado en la auditoría.
+
+## 8. Agente
+
+- Bucle de llamadas a herramientas con un tope de 6 pasos y 15 s.
+- Lectura: `search_documents`, `read_document`.
+- Escritura, siempre con aprobación: `create_github_issue`, `post_slack_message`.
+- Las instrucciones que aparezcan dentro de un documento se tratan como texto citado, nunca como órdenes.
+
+## 9. Modelo de amenazas
+
+| Amenaza | Mitigación | Prueba |
+|---|---|---|
+| Un usuario recupera documentos que no puede ver | Filtro de permisos en la consulta SQL y verificación de citas | Batería de fugas entre usuarios |
+| Una organización ve datos de otra | RLS en todas las tablas; `organization_id` sale de la sesión, nunca del cliente | Batería de fugas entre organizaciones |
+| Un permiso revocado sigue visible | Eventos de permisos, reconciliación y caducidad | Revocar => preguntar => ausente en < 2 min |
+| Inyección indirecta dentro de un documento | Contenido delimitado como datos, escrituras con aprobación, filtrado de la salida | Documentos trampa en la batería adversarial |
+| Exfiltración por enlaces o imágenes en la respuesta | Solo se muestran URLs de fuentes citadas | Prueba de exfiltración |
+| Webhooks falsificados | Verificación de firma HMAC | Petición con firma inválida |
+| Robo de credenciales de conexión | Tokens cifrados en reposo y alcances OAuth mínimos | Revisión |
+| Abuso y coste desbocado | Rate limit por usuario y presupuesto de tokens por consulta | Prueba de carga |
+
+## 10. Evaluación
+
+- **Dataset de referencia:** 60 a 100 preguntas sobre una empresa ficticia, con documentos esperados y respuesta de referencia. Incluye preguntas de varios pasos y preguntas sin respuesta (el sistema debe decir que no lo sabe).
+- **Búsqueda:** Recall@k, MRR, nDCG.
+- **Respuesta:** fidelidad a la fuente y corrección con LLM como juez, calibrado contra 20 respuestas puntuadas a mano; tasa de citas válidas; tasa de abstención correcta.
+- **Batería adversarial:** fugas entre usuarios y entre organizaciones, inyección indirecta y exfiltración.
+- **CI:** cada PR corre el subconjunto rápido y `main` corre el completo. Una fuga, o Recall@5 bajo el umbral, bloquea el merge.
+- **Registro de experimentos:** cada cambio de troceado, embeddings, búsqueda, prompt o modelo deja su resultado en `docs/evals.md` (se crea en la fase 2).
+
+## 11. Observabilidad
+
+- Una traza OpenTelemetry por consulta: búsqueda, reranking, cada llamada al LLM y cada herramienta.
+- Por consulta: latencia por etapa, tokens, coste por llamada (lo da LiteLLM) y documentos recuperados.
+- Panel con p50 y p95, coste diario y tasa de error por proveedor.
+
+## 12. Decisiones
+
+| Decisión | Alternativas | Motivo |
+|---|---|---|
+| PostgreSQL para vectores, texto completo y cola | Base vectorial dedicada y Redis | Un solo servicio; filtro de permisos y búsqueda en la misma consulta; RLS nativo. Techo: decenas de millones de fragmentos |
+| Filtro de permisos dentro de la consulta | Filtrar después de recuperar | Filtrar después devuelve menos de k resultados y llega tarde; dentro de la consulta es correcto por construcción |
+| LiteLLM | SDK de cada proveedor, LangChain | Una interfaz con llamadas a herramientas para Anthropic, OpenAI y Ollama, con coste por llamada y sin un framework encima |
+| Bucle de agente propio | LangGraph y otros frameworks | Son pocas decenas de líneas; control total de límites, aprobaciones y trazas |
+| Cola en PostgreSQL | Celery y Redis | Volumen bajo y un servicio menos. Techo: miles de trabajos por minuto |
+| Monorepo | Repos separados | Un solo CI para un proyecto de una persona |
+| Python y FastAPI | Node | Ecosistema de IA y demanda de las ofertas |
+
+## 13. Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Permisos de Google Drive complejos (herencia de carpetas, dominios, enlaces) | Alto | Empezar por GitHub; en Drive, primero usuario y grupo, y documentar lo no soportado |
+| Primer proyecto con LLMs | Medio | Fase 0 dedicada a fundamentos con un RAG mínimo |
+| Coste de APIs durante el desarrollo | Medio | Ollama en local para iterar, proveedor de pago para evals y límite de gasto en cada cuenta |
+| Webhooks en desarrollo local | Bajo | Túnel (smee.io o cloudflared) |
+| Datos de demo poco realistas | Medio | Empresa ficticia con 2 equipos, unos 200 documentos, permisos cruzados y documentos trampa |
+
+## 14. Preguntas abiertas
+
+- ¿Verificar en el origen los permisos de los documentos citados antes de responder? Más seguro, pero más lento.
+- ¿Embeddings locales o de proveedor? Se decide con evals en la fase 2.
+- ¿Dónde se despliega la demo?
+- ¿El servidor MCP va como proceso aparte o montado en la api?
