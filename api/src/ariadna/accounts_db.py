@@ -1,0 +1,117 @@
+import contextlib
+from datetime import datetime
+from uuid import UUID
+
+import psycopg
+from psycopg import Connection
+
+from ariadna import accounts
+from ariadna.accounts import AccessDenied, Membership, Session
+from ariadna.config import DATABASE_URL
+
+
+class PostgresAccountStore:
+    def __init__(self, connection: Connection) -> None:
+        self.connection = connection
+
+    def upsert_github_user(self, github_user_id: int, email: str, name: str) -> UUID:
+        return self.connection.execute(
+            """
+            INSERT INTO users (email, name, github_user_id) VALUES (%s, %s, %s)
+            ON CONFLICT (github_user_id)
+            DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name
+            RETURNING id
+            """,
+            (email, name, github_user_id),
+        ).fetchone()[0]
+
+    def create_session(
+        self, token_hash: bytes, user_id: UUID, expires_at: datetime
+    ) -> None:
+        self.connection.execute(
+            "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
+            (token_hash, user_id, expires_at),
+        )
+
+    def find_session(self, token_hash: bytes) -> Session | None:
+        row = self.connection.execute(
+            """
+            SELECT s.user_id, s.organization_id, m.role
+            FROM sessions s
+            LEFT JOIN memberships m
+              ON m.organization_id = s.organization_id AND m.user_id = s.user_id
+            WHERE s.token_hash = %s AND s.expires_at > now()
+            """,
+            (token_hash,),
+        ).fetchone()
+        if row is None:
+            return None
+        return Session(user_id=row[0], organization_id=row[1], role=row[2])
+
+    def set_session_organization(
+        self, token_hash: bytes, organization_id: UUID
+    ) -> None:
+        self.connection.execute(
+            "UPDATE sessions SET organization_id = %s WHERE token_hash = %s",
+            (organization_id, token_hash),
+        )
+
+    def delete_session(self, token_hash: bytes) -> None:
+        self.connection.execute(
+            "DELETE FROM sessions WHERE token_hash = %s", (token_hash,)
+        )
+
+    def memberships(self, user_id: UUID) -> list[Membership]:
+        rows = self.connection.execute(
+            """
+            SELECT m.organization_id, o.name, m.role
+            FROM memberships m JOIN organizations o ON o.id = m.organization_id
+            WHERE m.user_id = %s
+            ORDER BY o.name
+            """,
+            (user_id,),
+        ).fetchall()
+        return [
+            Membership(organization_id=row[0], name=row[1], role=row[2]) for row in rows
+        ]
+
+    def create_organization(self, name: str, owner_id: UUID) -> UUID:
+        organization_id = self.connection.execute(
+            "INSERT INTO organizations (name) VALUES (%s) RETURNING id", (name,)
+        ).fetchone()[0]
+        self.connection.execute(
+            "INSERT INTO memberships (organization_id, user_id, role)"
+            " VALUES (%s, %s, 'owner')",
+            (organization_id, owner_id),
+        )
+        return organization_id
+
+
+if __name__ == "__main__":
+    with psycopg.connect(DATABASE_URL) as connection:
+        store = PostgresAccountStore(connection)
+        token = accounts.sign_in(store, -1, "smoke@teselia.example", "Smoke")
+        organizations = [
+            accounts.create_organization(store, token, name) for name in ("A", "B")
+        ]
+        for organization_id in organizations:
+            accounts.select_organization(store, token, organization_id)
+            context = accounts.current_context(store, token)
+            assert context.organization_id == organization_id, context
+        stranger = accounts.sign_in(store, -2, "stranger@teselia.example", "Stranger")
+        foreign = accounts.create_organization(store, stranger, "C")
+        try:
+            accounts.select_organization(store, token, foreign)
+            raise AssertionError("selected an organization without membership")
+        except AccessDenied as error:
+            assert error.reason == "not_a_member", error
+        with (
+            contextlib.suppress(psycopg.errors.ForeignKeyViolation),
+            connection.transaction(),
+        ):
+            store.set_session_organization(accounts.hash_token(token), foreign)
+            raise AssertionError("the database accepted a foreign organization")
+        accounts.sign_out(store, token)
+        assert store.find_session(accounts.hash_token(token)) is None
+        connection.rollback()
+    print("accounts smoke: ok")

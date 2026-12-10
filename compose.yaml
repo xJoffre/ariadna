@@ -1,3 +1,5 @@
+x-database-url: &database-url postgres://ariadna:${POSTGRES_PASSWORD}@db:5432/ariadna?sslmode=disable
+
 services:
   db:
     image: pgvector/pgvector:pg18-trixie
@@ -7,6 +9,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "ariadna", "-d", "ariadna"]
       interval: 5s
@@ -15,7 +19,7 @@ services:
     image: ghcr.io/amacneil/dbmate:2.39.0
     command: up
     environment:
-      DATABASE_URL: postgres://ariadna:${POSTGRES_PASSWORD}@db:5432/ariadna?sslmode=disable
+      DATABASE_URL: *database-url
       DBMATE_MIGRATIONS_DIR: /db/migrations
       DBMATE_NO_DUMP_SCHEMA: "true"
       DBMATE_STRICT: "true"
@@ -28,6 +32,11 @@ services:
 
   api:
     build: api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
     depends_on:
       migrate:
         condition: service_completed_successfully
