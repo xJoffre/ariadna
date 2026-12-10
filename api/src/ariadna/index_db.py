@@ -37,6 +37,28 @@ def upsert_connection(
     ).fetchone()[0]
 
 
+def active_connections(
+    connection: Connection, source: str, external_id: str
+) -> list[tuple[UUID, UUID]]:
+    return connection.execute(
+        "SELECT organization_id, id FROM connections"
+        " WHERE source = %s AND external_id = %s AND status = 'active'",
+        (source, external_id),
+    ).fetchall()
+
+
+def revoke_connection(connection: Connection, connection_id: UUID) -> None:
+    connection.execute(
+        "UPDATE connections SET status = 'revoked' WHERE id = %s", (connection_id,)
+    )
+    connection.execute(
+        "DELETE FROM documents WHERE connection_id = %s", (connection_id,)
+    )
+    connection.execute(
+        "DELETE FROM principals WHERE connection_id = %s", (connection_id,)
+    )
+
+
 def connection_external_id(
     connection: Connection, organization_id: UUID, connection_id: UUID
 ) -> str:
@@ -169,5 +191,14 @@ if __name__ == "__main__":
         assert rows == [("7:file:a.md", True, ["11"]), ("8:file:c.md", False, None)], (
             rows
         )
+        assert active_connections(connection, "github", "1") == [
+            (organization_id, connection_id)
+        ]
+        revoke_connection(connection, connection_id)
+        assert active_connections(connection, "github", "1") == []
+        remaining = connection.execute(
+            "SELECT count(*) FROM documents WHERE connection_id = %s", (connection_id,)
+        ).fetchone()[0]
+        assert remaining == 0, remaining
         connection.rollback()
     print("index smoke: ok")

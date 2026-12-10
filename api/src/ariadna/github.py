@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import time
 from collections.abc import Iterator
 from typing import Any, NamedTuple
@@ -13,6 +15,7 @@ from ariadna.config import (
     GITHUB_APP_SLUG,
     GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET,
+    GITHUB_WEBHOOK_SECRET,
 )
 
 AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
@@ -74,6 +77,12 @@ def fetch_user(code: str) -> GitHubUser:
     if email is None:
         raise AccessDenied("no_verified_email")
     return GitHubUser(account["id"], email, account["name"] or account["login"])
+
+
+def verify_signature(body: bytes, signature: str | None) -> None:
+    digest = hmac.new(GITHUB_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    if signature is None or not hmac.compare_digest(signature, f"sha256={digest}"):
+        raise AccessDenied("invalid_signature")
 
 
 def app_client() -> httpx.Client:

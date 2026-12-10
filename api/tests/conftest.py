@@ -22,6 +22,7 @@ os.environ.update(
     GITHUB_CLIENT_SECRET="test",
     WEB_URL="http://localhost:3000",
     GITHUB_APP_ID="1",
+    GITHUB_WEBHOOK_SECRET="webhook-secret",
     GITHUB_APP_SLUG="ariadna-test",
     GITHUB_APP_PRIVATE_KEY_FILE=key_file.name,
 )

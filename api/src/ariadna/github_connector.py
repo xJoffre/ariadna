@@ -19,6 +19,14 @@ MARKDOWN_SUFFIX = ".md"
 PUBLIC = Grantee("public", "public", "public")
 SYNC_INSTALLATION = "github_sync_installation"
 SYNC_REPOSITORY = "github_sync_repository"
+REPOSITORY_EVENTS = {"issues", "member"}
+INSTALLATION_EVENTS = {
+    "installation_repositories",
+    "membership",
+    "organization",
+    "team",
+}
+LOSS_OF_ACCESS = {"deleted", "suspend"}
 
 
 def require_manager(context: Context) -> None:
@@ -54,6 +62,48 @@ def owns_installation(installation_id: int, github_user_id: int) -> bool:
     return github.is_organization_admin(
         installation_id, account["login"], github_user_id
     )
+
+
+def handle_webhook(
+    connection: Connection, event: str, delivery: str, payload: dict[str, Any]
+) -> int:
+    if "installation" not in payload:
+        return 0
+    targets = index_db.active_connections(
+        connection, SOURCE, str(payload["installation"]["id"])
+    )
+    if event == "installation" and payload["action"] in LOSS_OF_ACCESS:
+        for _, connection_id in targets:
+            index_db.revoke_connection(connection, connection_id)
+        return len(targets)
+    work = webhook_job(event, payload)
+    if work is None:
+        return 0
+    kind, arguments = work
+    for organization_id, connection_id in targets:
+        jobs.enqueue(
+            connection,
+            organization_id,
+            kind,
+            {"connection_id": str(connection_id), **arguments},
+            f"github:{delivery}",
+        )
+    return len(targets)
+
+
+def webhook_job(
+    event: str, payload: dict[str, Any]
+) -> tuple[str, dict[str, Any]] | None:
+    if event == "push":
+        repository = payload["repository"]
+        if payload["ref"] != f"refs/heads/{repository['default_branch']}":
+            return None
+        return SYNC_REPOSITORY, {"repository_id": repository["id"]}
+    if event in REPOSITORY_EVENTS:
+        return SYNC_REPOSITORY, {"repository_id": payload["repository"]["id"]}
+    if event in INSTALLATION_EVENTS:
+        return SYNC_INSTALLATION, {}
+    return None
 
 
 def sync_installation(connection: Connection, job: Job) -> None:
