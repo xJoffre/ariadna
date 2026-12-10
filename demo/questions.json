@@ -1,0 +1,7 @@
+[
+  {"question": "¿Cuántos días de vacaciones tengo al año?", "source": "vacaciones.md"},
+  {"question": "¿Qué me pagan por hacer una semana de guardia?", "source": "guardias.md"},
+  {"question": "¿Puedo subir un cambio a producción un viernes por la tarde?", "source": "despliegues.md"},
+  {"question": "¿Cuánto cuesta Turnos para una clínica con 6 profesionales?", "source": "precios.md"},
+  {"question": "¿Cuánto tiempo hay para escribir el informe después de una caída grave?", "source": "incidentes.md"}
+]

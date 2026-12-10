@@ -31,6 +31,8 @@ Requiere Docker. Copia `.env.example` a `.env`, define `POSTGRES_PASSWORD` y eje
 
 Los modelos de lenguaje salen de `CHAT_MODEL` y `EMBEDDING_MODEL` en `.env`. En local se usan con Ollama: instálalo, descarga con `ollama pull` los modelos de `.env.example` y comprueba la conexión con `uv run python -m ariadna.llm` desde `api/`. Para usar un proveedor remoto basta con cambiar esas dos variables y poner su clave (el ejemplo de `.env.example` usa Gemini).
 
+RAG mínimo por consola sobre los documentos de la empresa ficticia de `demo/docs`, desde `api/`: `uv run python -m ariadna.rag "¿Cuántos días de vacaciones tengo?"`. Con `--check` responde las preguntas de `demo/questions.json` y comprueba que cada respuesta cite el documento esperado.
+
 ## Documentación
 
 - [Diseño y decisiones](docs/arquitectura.md)

@@ -2,9 +2,15 @@ import litellm
 
 from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL
 
+REASONING_EFFORT = "none"
+
+litellm.suppress_debug_info = True
+
 
 def complete(messages: list[dict[str, str]]) -> str:
-    response = litellm.completion(model=CHAT_MODEL, messages=messages)
+    response = litellm.completion(
+        model=CHAT_MODEL, messages=messages, reasoning_effort=REASONING_EFFORT
+    )
     return response.choices[0].message.content
 
 
