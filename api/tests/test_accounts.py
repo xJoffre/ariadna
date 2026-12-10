@@ -28,8 +28,12 @@ class InMemoryAccountStore:
         if token_hash not in self.sessions:
             return None
         user_id, organization_id = self.sessions[token_hash]
+        github_user_id = next(
+            github_id for github_id, id_ in self.users.items() if id_ == user_id
+        )
         return Session(
             user_id=user_id,
+            github_user_id=github_user_id,
             organization_id=organization_id,
             role=self.roles.get((organization_id, user_id)),
         )

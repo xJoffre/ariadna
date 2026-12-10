@@ -58,6 +58,10 @@ jobs:
           GITHUB_CLIENT_ID: unused
           GITHUB_CLIENT_SECRET: unused
           WEB_URL: http://localhost:3000
+          GITHUB_APP_ID: unused
+          GITHUB_APP_SLUG: unused
+          GITHUB_APP_PRIVATE_KEY_FILE: /dev/null
         run: |
           uv run python -m ariadna.accounts_db
           uv run python -m ariadna.jobs
+          uv run python -m ariadna.index_db

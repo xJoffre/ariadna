@@ -1,0 +1,173 @@
+from datetime import UTC, datetime
+from typing import NamedTuple
+from uuid import UUID
+
+import psycopg
+from psycopg import Connection
+
+from ariadna.config import DATABASE_URL
+
+
+class Document(NamedTuple):
+    external_id: str
+    title: str
+    url: str
+    content: str
+    modified_at: datetime
+
+
+class Grantee(NamedTuple):
+    kind: str
+    external_id: str
+    name: str
+
+
+def upsert_connection(
+    connection: Connection, organization_id: UUID, source: str, external_id: str
+) -> UUID:
+    return connection.execute(
+        """
+        INSERT INTO connections (organization_id, source, external_id)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (organization_id, source, external_id)
+        DO UPDATE SET status = 'active'
+        RETURNING id
+        """,
+        (organization_id, source, external_id),
+    ).fetchone()[0]
+
+
+def connection_external_id(
+    connection: Connection, organization_id: UUID, connection_id: UUID
+) -> str:
+    row = connection.execute(
+        "SELECT external_id FROM connections WHERE id = %s AND organization_id = %s",
+        (connection_id, organization_id),
+    ).fetchone()
+    if row is None:
+        raise LookupError(
+            f"connection {connection_id} not found in organization {organization_id}"
+        )
+    return row[0]
+
+
+def replace_documents(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    prefix: str,
+    documents: list[Document],
+) -> None:
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            """
+            INSERT INTO documents
+                (organization_id, connection_id, external_id, title, url, content,
+                 source_modified_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (connection_id, external_id) DO UPDATE SET
+                title = EXCLUDED.title,
+                url = EXCLUDED.url,
+                content = EXCLUDED.content,
+                source_modified_at = EXCLUDED.source_modified_at
+            WHERE (documents.title, documents.url, documents.content,
+                   documents.source_modified_at)
+                IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.url, EXCLUDED.content,
+                                  EXCLUDED.source_modified_at)
+            """,
+            [(organization_id, connection_id, *document) for document in documents],
+        )
+    connection.execute(
+        """
+        DELETE FROM documents
+        WHERE connection_id = %s AND starts_with(external_id, %s)
+          AND NOT external_id = ANY(%s)
+        """,
+        (connection_id, prefix, [document.external_id for document in documents]),
+    )
+
+
+def replace_access(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    prefix: str,
+    grantees: list[Grantee],
+) -> None:
+    principal_ids = [
+        connection.execute(
+            """
+            INSERT INTO principals (organization_id, connection_id, kind, external_id, name)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (connection_id, kind, external_id)
+            DO UPDATE SET name = EXCLUDED.name
+            RETURNING id
+            """,
+            (organization_id, connection_id, *grantee),
+        ).fetchone()[0]
+        for grantee in grantees
+    ]
+    connection.execute(
+        """
+        DELETE FROM document_access AS access USING documents AS document
+        WHERE access.document_id = document.id
+          AND document.connection_id = %s AND starts_with(document.external_id, %s)
+        """,
+        (connection_id, prefix),
+    )
+    connection.execute(
+        """
+        INSERT INTO document_access (organization_id, document_id, principal_id)
+        SELECT document.organization_id, document.id, principal_id
+        FROM documents AS document, unnest(%s::uuid[]) AS principal_id
+        WHERE document.connection_id = %s AND starts_with(document.external_id, %s)
+        """,
+        (principal_ids, connection_id, prefix),
+    )
+
+
+if __name__ == "__main__":
+    with psycopg.connect(DATABASE_URL) as connection:
+        organization_id = connection.execute(
+            "INSERT INTO organizations (name) VALUES ('index smoke') RETURNING id"
+        ).fetchone()[0]
+        connection_id = upsert_connection(connection, organization_id, "github", "1")
+        now = datetime.now(UTC)
+        documents = [
+            Document("7:file:a.md", "A", "https://a", "uno", now),
+            Document("7:file:b.md", "B", "https://b", "dos", now),
+            Document("8:file:c.md", "C", "https://c", "tres", now),
+        ]
+        replace_documents(
+            connection, organization_id, connection_id, "7:", documents[:2]
+        )
+        replace_documents(
+            connection, organization_id, connection_id, "8:", documents[2:]
+        )
+        replace_access(
+            connection,
+            organization_id,
+            connection_id,
+            "7:",
+            [Grantee("user", "11", "ana")],
+        )
+        replace_documents(
+            connection, organization_id, connection_id, "7:", documents[:1]
+        )
+        rows = connection.execute(
+            """
+            SELECT d.external_id, d.content_hash = md5('uno'),
+                   array_agg(p.external_id) FILTER (WHERE p.id IS NOT NULL)
+            FROM documents d
+            LEFT JOIN document_access a ON a.document_id = d.id
+            LEFT JOIN principals p ON p.id = a.principal_id
+            WHERE d.organization_id = %s
+            GROUP BY d.external_id, d.content_hash ORDER BY d.external_id
+            """,
+            (organization_id,),
+        ).fetchall()
+        assert rows == [("7:file:a.md", True, ["11"]), ("8:file:c.md", False, None)], (
+            rows
+        )
+        connection.rollback()
+    print("index smoke: ok")
