@@ -1,0 +1,25 @@
+services:
+  db:
+    image: pgvector/pgvector:pg18-trixie
+    environment:
+      POSTGRES_DB: ariadna
+      POSTGRES_USER: ariadna
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ariadna", "-d", "ariadna"]
+      interval: 5s
+
+  api:
+    build: api
+    ports:
+      - "8000:8000"
+
+  web:
+    build: web
+    ports:
+      - "3000:3000"
+
+volumes:
+  data:
