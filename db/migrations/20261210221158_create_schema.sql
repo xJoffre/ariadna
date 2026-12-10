@@ -173,7 +173,7 @@ CREATE TABLE jobs (
     kind text NOT NULL,
     payload jsonb NOT NULL DEFAULT '{}',
     idempotency_key text NOT NULL,
-    status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'done', 'failed')),
+    status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'done', 'failed')),
     attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     max_attempts integer NOT NULL DEFAULT 5 CHECK (max_attempts > 0),
     run_at timestamptz NOT NULL DEFAULT now(),
@@ -184,14 +184,14 @@ CREATE TABLE jobs (
 );
 CREATE INDEX jobs_queued_run_at ON jobs (run_at) WHERE status = 'queued';
 CREATE TRIGGER jobs_updated_at BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-COMMENT ON TABLE jobs IS 'Ingestion work queue, taken by workers with FOR UPDATE SKIP LOCKED.';
+COMMENT ON TABLE jobs IS 'Ingestion work queue. A worker takes a job with FOR UPDATE SKIP LOCKED and keeps the row locked while it runs.';
 COMMENT ON COLUMN jobs.id IS 'Job identifier.';
 COMMENT ON COLUMN jobs.organization_id IS 'Organization the job works for.';
 COMMENT ON COLUMN jobs.kind IS 'What the job does, which selects its handler.';
 COMMENT ON COLUMN jobs.payload IS 'Arguments for the handler.';
 COMMENT ON COLUMN jobs.idempotency_key IS 'Key of the event that created the job, such as a webhook delivery id; a repeated event is ignored.';
-COMMENT ON COLUMN jobs.status IS 'State: queued, running, done or failed.';
-COMMENT ON COLUMN jobs.attempts IS 'How many times a worker has started the job.';
+COMMENT ON COLUMN jobs.status IS 'State: queued, done or failed. A job being processed stays queued and locked by its worker.';
+COMMENT ON COLUMN jobs.attempts IS 'How many times the job has been run to the end, with success or with an error.';
 COMMENT ON COLUMN jobs.max_attempts IS 'Attempts allowed before the job is marked failed.';
 COMMENT ON COLUMN jobs.run_at IS 'Earliest time the job may run; pushed forward on retry.';
 COMMENT ON COLUMN jobs.last_error IS 'Error of the last failed attempt.';
