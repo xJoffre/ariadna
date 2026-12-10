@@ -31,6 +31,8 @@ Requiere Docker. Copia `.env.example` a `.env`, define `POSTGRES_PASSWORD` y eje
 
 Los modelos de lenguaje salen de `CHAT_MODEL` y `EMBEDDING_MODEL` en `.env`. En local se usan con Ollama: instálalo, descarga con `ollama pull` los modelos de `.env.example` y comprueba la conexión con `uv run python -m ariadna.llm` desde `api/`. Para usar un proveedor remoto basta con cambiar esas dos variables y poner su clave (el ejemplo de `.env.example` usa Gemini).
 
+GitHub se conecta con una GitHub App propia: Redirect URI `http://localhost:8000/auth/callback`, Setup URL `http://localhost:8000/connections/github/setup`, permisos de lectura en Contents e Issues y eventos Push e Issues. Sus datos van en `.env` y su clave privada en `github-app.pem`. Para recibir webhooks en local: `npx smee-client --url <canal de smee.io> --target http://localhost:8000/webhooks/github`, con el mismo secreto en la App y en `GITHUB_WEBHOOK_SECRET`.
+
 RAG mínimo por consola sobre los documentos de la empresa ficticia de `demo/docs`, desde `api/`: `uv run python -m ariadna.rag "¿Cuántos días de vacaciones tengo?"`. Con `--check` responde las preguntas de `demo/questions.json` y comprueba que cada respuesta cite el documento esperado.
 
 ## Documentación

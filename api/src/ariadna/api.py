@@ -1,10 +1,11 @@
+import json
 import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, Depends, FastAPI, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg import Connection
 from pydantic import BaseModel, Field
@@ -27,6 +28,7 @@ STATUS_BY_REASON = {
     "not_a_member": 403,
     "not_allowed": 403,
     "installation_not_yours": 403,
+    "invalid_signature": 401,
     "no_organization_selected": 409,
 }
 
@@ -184,3 +186,23 @@ def setup_github(
     response = RedirectResponse(WEB_URL)
     response.delete_cookie(INSTALL_STATE_COOKIE)
     return response
+
+
+async def raw_body(request: Request) -> bytes:
+    return await request.body()
+
+
+@app.post("/webhooks/github", status_code=202)
+def github_webhook(
+    body: Annotated[bytes, Depends(raw_body)],
+    connection: Database,
+    event: Annotated[str, Header(alias="X-GitHub-Event")],
+    delivery: Annotated[str, Header(alias="X-GitHub-Delivery")],
+    signature: Annotated[str | None, Header(alias="X-Hub-Signature-256")] = None,
+) -> dict[str, int]:
+    github.verify_signature(body, signature)
+    return {
+        "jobs": github_connector.handle_webhook(
+            connection, event, delivery, json.loads(body)
+        )
+    }
