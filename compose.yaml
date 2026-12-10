@@ -11,8 +11,26 @@ services:
       test: ["CMD", "pg_isready", "-U", "ariadna", "-d", "ariadna"]
       interval: 5s
 
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2.39.0
+    command: up
+    environment:
+      DATABASE_URL: postgres://ariadna:${POSTGRES_PASSWORD}@db:5432/ariadna?sslmode=disable
+      DBMATE_MIGRATIONS_DIR: /db/migrations
+      DBMATE_NO_DUMP_SCHEMA: "true"
+      DBMATE_STRICT: "true"
+      DBMATE_WAIT: "true"
+    volumes:
+      - ./db:/db
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
 

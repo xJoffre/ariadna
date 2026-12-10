@@ -35,3 +35,17 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  db:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose run --rm migrate up
+      - run: |
+          missing=$(docker compose exec -T db psql -U ariadna -d ariadna -tA < db/checks/comments.sql)
+          echo "$missing"
+          test -z "$missing"
+      - run: docker compose run --rm migrate rollback
+      - run: docker compose run --rm migrate up
