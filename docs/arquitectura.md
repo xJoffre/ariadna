@@ -82,7 +82,9 @@ api y worker son el mismo paquete de Python con dos puntos de entrada.
 
 ## 6. Modelo de datos
 
-Todas las tablas llevan `organization_id` y una política de Row Level Security.
+Todas las tablas llevan `organization_id` y una política de Row Level Security, salvo `organizations` y `users`: una persona puede pertenecer a varias organizaciones a través de `memberships`. Las claves foráneas incluyen `organization_id`, así que la base impide enlazar filas de organizaciones distintas. El esquema vive en `db/migrations`.
+
+Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs` y `agent_actions`.
 
 | Tabla | Contenido |
 |---|---|
@@ -90,7 +92,7 @@ Todas las tablas llevan `organization_id` y una política de Row Level Security.
 | users | Persona y sus identidades externas (login de GitHub, cuenta de Google) |
 | memberships | Usuario dentro de una organización y su rol |
 | principals | A quién da permisos el origen: usuario, grupo, equipo de GitHub, dominio, enlace público |
-| principal_members | Qué usuarios pertenecen a cada grupo o equipo |
+| principal_members | Miembros de cada grupo o equipo, por su identidad en el origen; se cruzan con `users` al consultar |
 | connections | Credenciales cifradas y estado de sincronización por origen |
 | documents | Id externo, título, URL, hash del contenido, fecha de modificación en el origen |
 | document_access | Qué principals pueden ver cada documento |
