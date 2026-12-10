@@ -25,6 +25,10 @@ Python y FastAPI, Next.js, PostgreSQL (pgvector y búsqueda de texto completo), 
 
 En planificación; el desarrollo arranca el 14 de diciembre de 2026.
 
+## Arranque local
+
+Requiere Docker. Copia `.env.example` a `.env`, define `POSTGRES_PASSWORD` y ejecuta `docker compose up --build` => la web queda en http://localhost:3000 y la API en http://localhost:8000 (salud en `/health`).
+
 ## Documentación
 
 - [Diseño y decisiones](docs/arquitectura.md)
