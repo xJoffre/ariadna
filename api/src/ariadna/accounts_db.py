@@ -36,8 +36,9 @@ class PostgresAccountStore:
     def find_session(self, token_hash: bytes) -> Session | None:
         row = self.connection.execute(
             """
-            SELECT s.user_id, s.organization_id, m.role
+            SELECT s.user_id, u.github_user_id, s.organization_id, m.role
             FROM sessions s
+            JOIN users u ON u.id = s.user_id
             LEFT JOIN memberships m
               ON m.organization_id = s.organization_id AND m.user_id = s.user_id
             WHERE s.token_hash = %s AND s.expires_at > now()
@@ -46,7 +47,9 @@ class PostgresAccountStore:
         ).fetchone()
         if row is None:
             return None
-        return Session(user_id=row[0], organization_id=row[1], role=row[2])
+        return Session(
+            user_id=row[0], github_user_id=row[1], organization_id=row[2], role=row[3]
+        )
 
     def set_session_organization(
         self, token_hash: bytes, organization_id: UUID

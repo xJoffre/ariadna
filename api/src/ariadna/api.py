@@ -6,9 +6,10 @@ from uuid import UUID
 
 from fastapi import Cookie, Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
+from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ariadna import accounts, github
+from ariadna import accounts, github, github_connector
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
 from ariadna.config import SECURE_COOKIES, WEB_URL
@@ -16,6 +17,7 @@ from ariadna.db import pool
 
 SESSION_COOKIE = "ariadna_session"
 STATE_COOKIE = "ariadna_oauth_state"
+INSTALL_STATE_COOKIE = "ariadna_install_state"
 STATE_TTL_SECONDS = 600
 STATUS_BY_REASON = {
     "not_signed_in": 401,
@@ -23,6 +25,8 @@ STATUS_BY_REASON = {
     "github_rejected_code": 400,
     "no_verified_email": 403,
     "not_a_member": 403,
+    "not_allowed": 403,
+    "installation_not_yours": 403,
     "no_organization_selected": 409,
 }
 
@@ -44,9 +48,16 @@ def access_denied(_: Request, error: AccessDenied) -> JSONResponse:
     )
 
 
-def account_store() -> Iterator[AccountStore]:
+def database() -> Iterator[Connection]:
     with pool.connection() as connection:
-        yield PostgresAccountStore(connection)
+        yield connection
+
+
+Database = Annotated[Connection, Depends(database)]
+
+
+def account_store(connection: Database) -> AccountStore:
+    return PostgresAccountStore(connection)
 
 
 Store = Annotated[AccountStore, Depends(account_store)]
@@ -55,6 +66,25 @@ SessionToken = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
 
 def current_context(store: Store, token: SessionToken = None) -> Context:
     return accounts.current_context(store, token)
+
+
+CurrentContext = Annotated[Context, Depends(current_context)]
+
+
+def set_cookie(response: Response, name: str, value: str, max_age: int) -> None:
+    response.set_cookie(
+        name,
+        value,
+        max_age=max_age,
+        httponly=True,
+        samesite="lax",
+        secure=SECURE_COOKIES,
+    )
+
+
+def check_state(state: str, expected: str | None) -> None:
+    if expected is None or not secrets.compare_digest(state, expected):
+        raise AccessDenied("invalid_oauth_state")
 
 
 class OrganizationCreate(BaseModel):
@@ -78,14 +108,7 @@ def health() -> dict[str, str]:
 def login() -> RedirectResponse:
     state = secrets.token_urlsafe(16)
     response = RedirectResponse(github.authorize_url(state))
-    response.set_cookie(
-        STATE_COOKIE,
-        state,
-        max_age=STATE_TTL_SECONDS,
-        httponly=True,
-        samesite="lax",
-        secure=SECURE_COOKIES,
-    )
+    set_cookie(response, STATE_COOKIE, state, STATE_TTL_SECONDS)
     return response
 
 
@@ -96,19 +119,13 @@ def callback(
     store: Store,
     expected_state: Annotated[str | None, Cookie(alias=STATE_COOKIE)] = None,
 ) -> RedirectResponse:
-    if expected_state is None or not secrets.compare_digest(state, expected_state):
-        raise AccessDenied("invalid_oauth_state")
+    check_state(state, expected_state)
     user = github.fetch_user(code)
     token = accounts.sign_in(store, user.id, user.email, user.name)
     response = RedirectResponse(WEB_URL)
     response.delete_cookie(STATE_COOKIE)
-    response.set_cookie(
-        SESSION_COOKIE,
-        token,
-        max_age=int(accounts.SESSION_TTL.total_seconds()),
-        httponly=True,
-        samesite="lax",
-        secure=SECURE_COOKIES,
+    set_cookie(
+        response, SESSION_COOKIE, token, int(accounts.SESSION_TTL.total_seconds())
     )
     return response
 
@@ -141,7 +158,29 @@ def select_organization(
 
 
 @app.get("/organization")
-def current_organization(
-    context: Annotated[Context, Depends(current_context)],
-) -> Context:
+def current_organization(context: CurrentContext) -> Context:
     return context
+
+
+@app.get("/connections/github/install")
+def install_github(context: CurrentContext) -> RedirectResponse:
+    github_connector.require_manager(context)
+    state = secrets.token_urlsafe(16)
+    response = RedirectResponse(github.install_url(state))
+    set_cookie(response, INSTALL_STATE_COOKIE, state, STATE_TTL_SECONDS)
+    return response
+
+
+@app.get("/connections/github/setup")
+def setup_github(
+    installation_id: int,
+    state: str,
+    context: CurrentContext,
+    connection: Database,
+    expected_state: Annotated[str | None, Cookie(alias=INSTALL_STATE_COOKIE)] = None,
+) -> RedirectResponse:
+    check_state(state, expected_state)
+    github_connector.connect(connection, context, installation_id, state)
+    response = RedirectResponse(WEB_URL)
+    response.delete_cookie(INSTALL_STATE_COOKIE)
+    return response

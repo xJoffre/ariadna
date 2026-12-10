@@ -17,12 +17,14 @@ class Membership(BaseModel, frozen=True):
 
 class Session(BaseModel, frozen=True):
     user_id: UUID
+    github_user_id: int | None
     organization_id: UUID | None
     role: str | None
 
 
 class Context(BaseModel, frozen=True):
     user_id: UUID
+    github_user_id: int | None
     organization_id: UUID
     role: str
 
@@ -121,6 +123,7 @@ def current_context(store: AccountStore, token: str | None) -> Context:
         raise AccessDenied("no_organization_selected")
     return Context(
         user_id=session.user_id,
+        github_user_id=session.github_user_id,
         organization_id=session.organization_id,
         role=session.role,
     )

@@ -7,6 +7,9 @@ x-python: &python
       required: false
   environment:
     DATABASE_URL: *database-url
+    GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
+  secrets:
+    - github_app_private_key
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -60,3 +63,7 @@ services:
 
 volumes:
   data:
+
+secrets:
+  github_app_private_key:
+    file: ./github-app.pem
