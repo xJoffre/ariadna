@@ -84,7 +84,7 @@ api y worker son el mismo paquete de Python con dos puntos de entrada.
 
 Todas las tablas llevan `organization_id` y una política de Row Level Security, salvo `organizations` y `users`: una persona puede pertenecer a varias organizaciones a través de `memberships`. Las claves foráneas incluyen `organization_id`, así que la base impide enlazar filas de organizaciones distintas. El esquema vive en `db/migrations`.
 
-Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs` y `agent_actions`.
+Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs` y `agent_actions`. `jobs_notify_queued` envía `NOTIFY jobs` cuando un trabajo queda en cola, para despertar a los workers sin sondeo.
 
 | Tabla | Contenido |
 |---|---|

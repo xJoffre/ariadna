@@ -49,3 +49,15 @@ jobs:
           test -z "$missing"
       - run: docker compose run --rm migrate rollback
       - run: docker compose run --rm migrate up
+      - uses: astral-sh/setup-uv@v10.4.2
+      - working-directory: api
+        env:
+          DATABASE_URL: postgres://ariadna:ci@localhost:5433/ariadna
+          CHAT_MODEL: unused
+          EMBEDDING_MODEL: unused
+          GITHUB_CLIENT_ID: unused
+          GITHUB_CLIENT_SECRET: unused
+          WEB_URL: http://localhost:3000
+        run: |
+          uv run python -m ariadna.accounts_db
+          uv run python -m ariadna.jobs
