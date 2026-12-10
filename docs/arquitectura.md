@@ -86,6 +86,8 @@ Todas las tablas llevan `organization_id` y una política de Row Level Security,
 
 Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs` y `agent_actions`. `jobs_notify_queued` envía `NOTIFY jobs` cuando un trabajo queda en cola, para despertar a los workers sin sondeo.
 
+GitHub: los permisos de un repo privado son sus colaboradores efectivos (`affiliation=all`), que ya incluyen a quien accede por equipo o por la organización; por eso los equipos no se guardan como principals. Un repo público usa el principal `public`.
+
 | Tabla | Contenido |
 |---|---|
 | organizations | Empresa (tenant) |
