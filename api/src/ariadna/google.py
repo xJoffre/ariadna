@@ -1,0 +1,133 @@
+from collections.abc import Iterator
+from io import BytesIO
+from typing import Any, NamedTuple
+from urllib.parse import urlencode
+
+import httpx
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
+
+from ariadna.accounts import AccessDenied
+from ariadna.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+
+AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+DRIVE_URL = "https://www.googleapis.com/drive/v3"
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
+GOOGLE_DOC = "application/vnd.google-apps.document"
+PDF = "application/pdf"
+FILES_QUERY = f"trashed = false and (mimeType = '{GOOGLE_DOC}' or mimeType = '{PDF}')"
+FILE_FIELDS = "nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink)"
+PAGE_SIZE = 100
+
+
+class GoogleAccount(NamedTuple):
+    email: str
+    refresh_token: str
+
+
+def authorize_url(state: str) -> str:
+    return f"{AUTHORIZE_URL}?" + urlencode(
+        {
+            "client_id": GOOGLE_CLIENT_ID,
+            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "response_type": "code",
+            "scope": f"openid email {DRIVE_SCOPE}",
+            "access_type": "offline",
+            "prompt": "consent",
+            "include_granted_scopes": "true",
+            "state": state,
+        }
+    )
+
+
+def exchange_code(code: str) -> GoogleAccount:
+    grant = httpx.post(
+        TOKEN_URL,
+        data={
+            "code": code,
+            "client_id": GOOGLE_CLIENT_ID,
+            "client_secret": GOOGLE_CLIENT_SECRET,
+            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "grant_type": "authorization_code",
+        },
+    ).json()
+    if "refresh_token" not in grant:
+        raise AccessDenied("google_rejected_code")
+    if DRIVE_SCOPE not in grant.get("scope", "").split():
+        raise AccessDenied("drive_scope_missing")
+    profile = (
+        httpx.get(
+            USERINFO_URL, headers={"Authorization": f"Bearer {grant['access_token']}"}
+        )
+        .raise_for_status()
+        .json()
+    )
+    if not profile.get("email_verified"):
+        raise AccessDenied("no_verified_email")
+    return GoogleAccount(profile["email"].lower(), grant["refresh_token"])
+
+
+def drive_client(refresh_token: str) -> httpx.Client:
+    grant = (
+        httpx.post(
+            TOKEN_URL,
+            data={
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            },
+        )
+        .raise_for_status()
+        .json()
+    )
+    return httpx.Client(
+        base_url=DRIVE_URL,
+        headers={"Authorization": f"Bearer {grant['access_token']}"},
+    )
+
+
+def list_files(client: httpx.Client) -> Iterator[dict[str, Any]]:
+    params: dict[str, Any] = {
+        "q": FILES_QUERY,
+        "fields": FILE_FIELDS,
+        "pageSize": PAGE_SIZE,
+        "supportsAllDrives": True,
+        "includeItemsFromAllDrives": True,
+    }
+    while True:
+        page = client.get("/files", params=params).raise_for_status().json()
+        yield from page["files"]
+        if "nextPageToken" not in page:
+            return
+        params["pageToken"] = page["nextPageToken"]
+
+
+def file_text(client: httpx.Client, file: dict[str, Any]) -> str:
+    if file["mimeType"] == GOOGLE_DOC:
+        return (
+            client.get(
+                f"/files/{file['id']}/export", params={"mimeType": "text/markdown"}
+            )
+            .raise_for_status()
+            .text
+        )
+    content = (
+        client.get(
+            f"/files/{file['id']}", params={"alt": "media", "supportsAllDrives": True}
+        )
+        .raise_for_status()
+        .content
+    )
+    return pdf_text(content)
+
+
+def pdf_text(content: bytes) -> str:
+    try:
+        pages = PdfReader(BytesIO(content)).pages
+        text = "\n\n".join(page.extract_text() or "" for page in pages)
+    except PyPdfError:
+        return ""
+    return text.replace("\x00", "")

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from ariadna import index_db, llm
 from ariadna.accounts import Context
+from ariadna.accounts_db import link_google_email
 from ariadna.config import DATABASE_URL
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
@@ -141,5 +142,58 @@ if __name__ == "__main__":
         )
         assert "chunks_embedding" in plan, plan
         assert titles(organization_id, outsider) == ["Public"] * 5
+        drive_id = index_db.upsert_connection(
+            connection, organization_id, "google_drive", "drive", timedelta(hours=1)
+        )
+        for user, email in (
+            (reader, "reader@gmail.example"),
+            (outsider, "out@gmail.example"),
+        ):
+            connection.execute(
+                "INSERT INTO memberships (organization_id, user_id, role)"
+                " VALUES (%s, %s, 'member')",
+                (organization_id, user),
+            )
+            link_google_email(connection, user, email)
+            index_db.upsert_drive_account(
+                connection, organization_id, drive_id, user, email, b"sealed"
+            )
+        assert index_db.drive_account(
+            connection, organization_id, drive_id, reader
+        ) == (
+            "reader@gmail.example",
+            b"sealed",
+        )
+        assert set(
+            index_db.drive_account_users(connection, organization_id, drive_id)
+        ) == {
+            reader,
+            outsider,
+        }
+        group_doc = Document("g1", "Group", "https://g", "grupo", now)
+        index_db.upsert_documents(connection, organization_id, drive_id, [group_doc])
+        assert index_db.modified_times(connection, drive_id) == {"g1": now}
+
+        def sync(user_email: str, listed: list[str]) -> None:
+            index_db.replace_principal_access(
+                connection,
+                organization_id,
+                drive_id,
+                Grantee("user", user_email, user_email),
+                listed,
+            )
+            index_db.delete_unshared_documents(connection, drive_id)
+
+        sync("reader@gmail.example", ["g1"])
+        sync("out@gmail.example", [])
+        group_doc_id = connection.execute(
+            "SELECT id FROM documents WHERE connection_id = %s", (drive_id,)
+        ).fetchone()[0]
+        index_db.replace_chunks(connection, group_doc_id, ["g"], [axis(3)])
+        query = axis(3)
+        assert titles(organization_id, reader)[0] == "Group"
+        assert "Group" not in titles(organization_id, outsider)
+        sync("reader@gmail.example", [])
+        assert "Group" not in titles(organization_id, reader)
         connection.rollback()
     print("search smoke: ok")

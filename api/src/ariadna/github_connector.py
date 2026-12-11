@@ -1,6 +1,6 @@
 import base64
 from collections.abc import Iterator
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID
@@ -19,7 +19,6 @@ MARKDOWN_SUFFIX = ".md"
 PUBLIC = Grantee("public", "public", "public")
 SYNC_INSTALLATION = "github_sync_installation"
 SYNC_REPOSITORY = "github_sync_repository"
-RECONCILE_INTERVAL = timedelta(hours=1)
 REPOSITORY_EVENTS = {"issues", "member"}
 INSTALLATION_EVENTS = {
     "installation_repositories",
@@ -48,7 +47,7 @@ def connect(
         context.organization_id,
         SOURCE,
         str(installation_id),
-        RECONCILE_INTERVAL,
+        index_db.RECONCILE_INTERVAL,
     )
     jobs.enqueue(
         connection,
@@ -113,7 +112,7 @@ def webhook_job(
 
 def schedule_reconciliations(connection: Connection) -> float | None:
     index_db.queue_due_reconciliations(
-        connection, SOURCE, SYNC_INSTALLATION, RECONCILE_INTERVAL
+        connection, SOURCE, SYNC_INSTALLATION, index_db.RECONCILE_INTERVAL
     )
     return index_db.seconds_until_next_reconciliation(connection, SOURCE)
 

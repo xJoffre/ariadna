@@ -1,6 +1,7 @@
 import os
 import tempfile
 
+from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -25,4 +26,8 @@ os.environ.update(
     GITHUB_WEBHOOK_SECRET="webhook-secret",
     GITHUB_APP_SLUG="ariadna-test",
     GITHUB_APP_PRIVATE_KEY_FILE=key_file.name,
+    GOOGLE_CLIENT_ID="test",
+    GOOGLE_CLIENT_SECRET="test",
+    GOOGLE_REDIRECT_URI="http://localhost:8000/connections/google/callback",
+    CREDENTIALS_KEY=Fernet.generate_key().decode(),
 )

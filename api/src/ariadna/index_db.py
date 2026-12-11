@@ -16,6 +16,9 @@ class Document(NamedTuple):
     modified_at: datetime
 
 
+RECONCILE_INTERVAL = timedelta(hours=1)
+
+
 class Grantee(NamedTuple):
     kind: str
     external_id: str
@@ -133,6 +136,23 @@ def replace_documents(
     prefix: str,
     documents: list[Document],
 ) -> None:
+    upsert_documents(connection, organization_id, connection_id, documents)
+    connection.execute(
+        """
+        DELETE FROM documents
+        WHERE connection_id = %s AND starts_with(external_id, %s)
+          AND NOT external_id = ANY(%s)
+        """,
+        (connection_id, prefix, [document.external_id for document in documents]),
+    )
+
+
+def upsert_documents(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    documents: list[Document],
+) -> None:
     with connection.cursor() as cursor:
         cursor.executemany(
             """
@@ -152,14 +172,77 @@ def replace_documents(
             """,
             [(organization_id, connection_id, *document) for document in documents],
         )
+
+
+def modified_times(connection: Connection, connection_id: UUID) -> dict[str, datetime]:
+    return dict(
+        connection.execute(
+            "SELECT external_id, source_modified_at FROM documents"
+            " WHERE connection_id = %s",
+            (connection_id,),
+        ).fetchall()
+    )
+
+
+def delete_unshared_documents(connection: Connection, connection_id: UUID) -> None:
     connection.execute(
         """
-        DELETE FROM documents
-        WHERE connection_id = %s AND starts_with(external_id, %s)
-          AND NOT external_id = ANY(%s)
+        DELETE FROM documents AS document
+        WHERE document.connection_id = %s
+          AND NOT EXISTS (
+            SELECT 1 FROM document_access AS access
+            WHERE access.document_id = document.id
+          )
         """,
-        (connection_id, prefix, [document.external_id for document in documents]),
+        (connection_id,),
     )
+
+
+def upsert_drive_account(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    user_id: UUID,
+    google_email: str,
+    refresh_token: bytes,
+) -> None:
+    connection.execute(
+        """
+        INSERT INTO drive_accounts
+            (organization_id, connection_id, user_id, google_email, refresh_token)
+        VALUES (%s, %s, %s, %s, %s)
+        ON CONFLICT (connection_id, user_id) DO UPDATE SET
+            google_email = EXCLUDED.google_email,
+            refresh_token = EXCLUDED.refresh_token
+        """,
+        (organization_id, connection_id, user_id, google_email, refresh_token),
+    )
+
+
+def drive_account(
+    connection: Connection, organization_id: UUID, connection_id: UUID, user_id: UUID
+) -> tuple[str, bytes]:
+    row = connection.execute(
+        "SELECT google_email, refresh_token FROM drive_accounts"
+        " WHERE organization_id = %s AND connection_id = %s AND user_id = %s",
+        (organization_id, connection_id, user_id),
+    ).fetchone()
+    if row is None:
+        raise LookupError(f"no Drive account for user {user_id} in {connection_id}")
+    return row[0], bytes(row[1])
+
+
+def drive_account_users(
+    connection: Connection, organization_id: UUID, connection_id: UUID
+) -> list[UUID]:
+    return [
+        row[0]
+        for row in connection.execute(
+            "SELECT user_id FROM drive_accounts"
+            " WHERE organization_id = %s AND connection_id = %s",
+            (organization_id, connection_id),
+        )
+    ]
 
 
 def embedding_dimensions(connection: Connection) -> int:
@@ -231,7 +314,9 @@ def search_chunks(
             WHERE access.document_id = chunk.document_id
               AND (principal.kind = 'public'
                    OR (principal.kind = 'user' AND source.source = 'github'
-                       AND principal.external_id = reader.github_user_id::text))
+                       AND principal.external_id = reader.github_user_id::text)
+                   OR (principal.kind = 'user' AND source.source = 'google_drive'
+                       AND principal.external_id = reader.google_email))
           )
         ORDER BY chunk.embedding <=> %(vector)s::vector
         LIMIT %(k)s
@@ -245,6 +330,49 @@ def search_chunks(
     ).fetchall()
 
 
+def upsert_principal(
+    connection: Connection, organization_id: UUID, connection_id: UUID, grantee: Grantee
+) -> UUID:
+    return connection.execute(
+        """
+        INSERT INTO principals (organization_id, connection_id, kind, external_id, name)
+        VALUES (%s, %s, %s, %s, %s)
+        ON CONFLICT (connection_id, kind, external_id)
+        DO UPDATE SET name = EXCLUDED.name
+        RETURNING id
+        """,
+        (organization_id, connection_id, *grantee),
+    ).fetchone()[0]
+
+
+def replace_principal_access(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    grantee: Grantee,
+    external_ids: list[str],
+) -> None:
+    principal_id = upsert_principal(connection, organization_id, connection_id, grantee)
+    connection.execute(
+        """
+        DELETE FROM document_access AS access USING documents AS document
+        WHERE access.document_id = document.id AND access.principal_id = %s
+          AND document.connection_id = %s AND NOT document.external_id = ANY(%s)
+        """,
+        (principal_id, connection_id, external_ids),
+    )
+    connection.execute(
+        """
+        INSERT INTO document_access (organization_id, document_id, principal_id)
+        SELECT document.organization_id, document.id, %s
+        FROM documents AS document
+        WHERE document.connection_id = %s AND document.external_id = ANY(%s)
+        ON CONFLICT DO NOTHING
+        """,
+        (principal_id, connection_id, external_ids),
+    )
+
+
 def replace_access(
     connection: Connection,
     organization_id: UUID,
@@ -253,16 +381,7 @@ def replace_access(
     grantees: list[Grantee],
 ) -> None:
     principal_ids = [
-        connection.execute(
-            """
-            INSERT INTO principals (organization_id, connection_id, kind, external_id, name)
-            VALUES (%s, %s, %s, %s, %s)
-            ON CONFLICT (connection_id, kind, external_id)
-            DO UPDATE SET name = EXCLUDED.name
-            RETURNING id
-            """,
-            (organization_id, connection_id, *grantee),
-        ).fetchone()[0]
+        upsert_principal(connection, organization_id, connection_id, grantee)
         for grantee in grantees
     ]
     connection.execute(

@@ -65,7 +65,11 @@ jobs:
           GITHUB_APP_SLUG: unused
           GITHUB_APP_PRIVATE_KEY_FILE: /dev/null
           GITHUB_WEBHOOK_SECRET: unused
+          GOOGLE_CLIENT_ID: unused
+          GOOGLE_CLIENT_SECRET: unused
+          GOOGLE_REDIRECT_URI: unused
         run: |
+          export CREDENTIALS_KEY=$(uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
           uv run python -m ariadna.accounts_db
           uv run python -m ariadna.jobs
           uv run python -m ariadna.index_db

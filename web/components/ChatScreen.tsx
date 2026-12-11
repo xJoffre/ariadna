@@ -3,7 +3,7 @@ import { ArrowUp, ChevronUp, Lock, LogOut, Plug, RotateCcw, Square } from "lucid
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getInstallGithubUrl, logout, selectOrganization } from "@/api/client";
+import { getInstallGithubUrl, getInstallGoogleUrl, logout, selectOrganization } from "@/api/client";
 import type { ProfileOutput, Source } from "@/api/model";
 import { streamChat } from "@/lib/chat-stream";
 import { citedNumbers } from "@/lib/citations";
@@ -119,6 +119,10 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
               {t("organization:connectGitHub")}
             </a>
           )}
+          <a className={styles.pill} href={`${API_URL}${getInstallGoogleUrl()}`}>
+            <Plug size={15} aria-hidden />
+            {t("organization:connectDrive")}
+          </a>
         </header>
 
         {turns.length === 0 ? (

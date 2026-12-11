@@ -1,6 +1,7 @@
 {
   "picker": "Organización",
   "connectGitHub": "Conectar GitHub",
+  "connectDrive": "Conectar Google Drive",
   "create": {
     "title": "Crea tu organización",
     "description": "Ariadna separa los documentos y los permisos de cada organización. Empieza creando la tuya.",
