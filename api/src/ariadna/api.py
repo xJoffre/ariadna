@@ -5,12 +5,12 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, Depends, FastAPI, Header, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ariadna import accounts, github, github_connector
+from ariadna import accounts, github, github_connector, search
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
 from ariadna.config import SECURE_COOKIES, WEB_URL
@@ -206,3 +206,13 @@ def github_webhook(
             connection, event, delivery, json.loads(body)
         )
     }
+
+
+@app.get("/search")
+def search_documents(
+    q: Annotated[str, Query(min_length=1, max_length=1000)],
+    context: CurrentContext,
+    connection: Database,
+    k: Annotated[int, Query(ge=1, le=20)] = 5,
+) -> list[search.Hit]:
+    return search.search(connection, context, q, k)

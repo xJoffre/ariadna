@@ -1,28 +1,89 @@
-import os
-import tempfile
+from collections.abc import Callable
+from datetime import datetime
+from uuid import UUID, uuid4
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+import pytest
+from fastapi.testclient import TestClient
 
-private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-with tempfile.NamedTemporaryFile("wb", suffix=".pem", delete=False) as key_file:
-    key_file.write(
-        private_key.private_bytes(
-            serialization.Encoding.PEM,
-            serialization.PrivateFormat.PKCS8,
-            serialization.NoEncryption(),
+from ariadna import accounts
+from ariadna.accounts import Membership, Session
+from ariadna.api import SESSION_COOKIE, account_store, app
+
+
+class InMemoryAccountStore:
+    def __init__(self) -> None:
+        self.users: dict[int, UUID] = {}
+        self.organizations: dict[UUID, str] = {}
+        self.roles: dict[tuple[UUID, UUID], str] = {}
+        self.sessions: dict[bytes, tuple[UUID, UUID | None]] = {}
+
+    def upsert_github_user(self, github_user_id: int, email: str, name: str) -> UUID:
+        return self.users.setdefault(github_user_id, uuid4())
+
+    def create_session(
+        self, token_hash: bytes, user_id: UUID, expires_at: datetime
+    ) -> None:
+        self.sessions[token_hash] = (user_id, None)
+
+    def find_session(self, token_hash: bytes) -> Session | None:
+        if token_hash not in self.sessions:
+            return None
+        user_id, organization_id = self.sessions[token_hash]
+        github_user_id = next(
+            github_id for github_id, id_ in self.users.items() if id_ == user_id
         )
-    )
+        return Session(
+            user_id=user_id,
+            github_user_id=github_user_id,
+            organization_id=organization_id,
+            role=self.roles.get((organization_id, user_id)),
+        )
 
-os.environ.update(
-    CHAT_MODEL="test",
-    EMBEDDING_MODEL="test",
-    DATABASE_URL="postgresql://test",
-    GITHUB_CLIENT_ID="test",
-    GITHUB_CLIENT_SECRET="test",
-    WEB_URL="http://localhost:3000",
-    GITHUB_APP_ID="1",
-    GITHUB_WEBHOOK_SECRET="webhook-secret",
-    GITHUB_APP_SLUG="ariadna-test",
-    GITHUB_APP_PRIVATE_KEY_FILE=key_file.name,
-)
+    def set_session_organization(
+        self, token_hash: bytes, organization_id: UUID
+    ) -> None:
+        self.sessions[token_hash] = (self.sessions[token_hash][0], organization_id)
+
+    def delete_session(self, token_hash: bytes) -> None:
+        self.sessions.pop(token_hash, None)
+
+    def memberships(self, user_id: UUID) -> list[Membership]:
+        return sorted(
+            (
+                Membership(
+                    organization_id=organization_id,
+                    name=self.organizations[organization_id],
+                    role=role,
+                )
+                for (organization_id, member_id), role in self.roles.items()
+                if member_id == user_id
+            ),
+            key=lambda membership: membership.name,
+        )
+
+    def create_organization(self, name: str, owner_id: UUID) -> UUID:
+        organization_id = uuid4()
+        self.organizations[organization_id] = name
+        self.roles[(organization_id, owner_id)] = "owner"
+        return organization_id
+
+
+@pytest.fixture
+def store():
+    store = InMemoryAccountStore()
+    app.dependency_overrides[account_store] = lambda: store
+    yield store
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def signed_in(store: InMemoryAccountStore) -> Callable[[int], TestClient]:
+    def client_for(github_user_id: int) -> TestClient:
+        client = TestClient(app)
+        token = accounts.sign_in(
+            store, github_user_id, f"persona{github_user_id}@teselia.example", "Persona"
+        )
+        client.cookies.set(SESSION_COOKIE, token)
+        return client
+
+    return client_for

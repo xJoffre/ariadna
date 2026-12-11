@@ -1,0 +1,145 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
+import psycopg
+from psycopg import Connection
+from pydantic import BaseModel
+
+from ariadna import index_db, llm
+from ariadna.accounts import Context
+from ariadna.config import DATABASE_URL
+from ariadna.index_db import Document, Grantee
+from ariadna.indexing import Embedder
+
+
+class Hit(BaseModel, frozen=True):
+    chunk_id: UUID
+    document_id: UUID
+    title: str
+    url: str
+    content: str
+    distance: float
+
+
+def search(
+    connection: Connection,
+    context: Context,
+    query: str,
+    k: int,
+    embed: Embedder = llm.embed,
+) -> list[Hit]:
+    vector = embed([query], index_db.embedding_dimensions(connection))[0]
+    return [
+        Hit(
+            chunk_id=row[0],
+            document_id=row[1],
+            title=row[2],
+            url=row[3],
+            content=row[4],
+            distance=row[5],
+        )
+        for row in index_db.search_chunks(
+            connection, context.organization_id, context.user_id, vector, k
+        )
+    ]
+
+
+if __name__ == "__main__":
+    dimensions = 1024
+
+    def axis(index: int, noise: float = 0.0, at: int = 2) -> list[float]:
+        vector = [0.0] * dimensions
+        vector[index] = 1.0
+        vector[at] = noise
+        return vector
+
+    with psycopg.connect(DATABASE_URL) as connection:
+        organization_id, other_organization_id = (
+            connection.execute(
+                "INSERT INTO organizations (name) VALUES (%s) RETURNING id", (name,)
+            ).fetchone()[0]
+            for name in ("search smoke", "other")
+        )
+        reader, outsider = (
+            connection.execute(
+                "INSERT INTO users (email, name, github_user_id)"
+                " VALUES (%s, %s, %s) RETURNING id",
+                (f"{name}@teselia.example", name, github_id),
+            ).fetchone()[0]
+            for name, github_id in (("reader", -11), ("outsider", -12))
+        )
+        connection_id = index_db.upsert_connection(
+            connection, organization_id, "github", "1"
+        )
+        now = datetime.now(UTC)
+        index_db.replace_documents(
+            connection,
+            organization_id,
+            connection_id,
+            "1:",
+            [Document("1:file:secret.md", "Secret", "https://s", "secreto", now)],
+        )
+        index_db.replace_access(
+            connection,
+            organization_id,
+            connection_id,
+            "1:",
+            [Grantee("user", "-11", "reader")],
+        )
+        index_db.replace_documents(
+            connection,
+            organization_id,
+            connection_id,
+            "2:",
+            [Document("2:file:public.md", "Public", "https://p", "público", now)],
+        )
+        index_db.replace_access(
+            connection,
+            organization_id,
+            connection_id,
+            "2:",
+            [Grantee("public", "public", "public")],
+        )
+        documents = dict(
+            connection.execute(
+                "SELECT title, id FROM documents WHERE organization_id = %s",
+                (organization_id,),
+            ).fetchall()
+        )
+        index_db.replace_chunks(
+            connection,
+            documents["Secret"],
+            [f"s{i}" for i in range(30)],
+            [axis(0, noise=i / 1000) for i in range(30)],
+        )
+        index_db.replace_chunks(
+            connection,
+            documents["Public"],
+            [f"p{i}" for i in range(5)],
+            [axis(1, noise=i / 1000) for i in range(5)],
+        )
+        query = axis(0)
+
+        def titles(organization: UUID, user: UUID) -> list[str]:
+            return [
+                row[2]
+                for row in index_db.search_chunks(
+                    connection, organization, user, query, 5
+                )
+            ]
+
+        assert titles(organization_id, reader) == ["Secret"] * 5
+        assert titles(organization_id, outsider) == ["Public"] * 5
+        assert titles(other_organization_id, reader) == []
+        connection.execute("SET LOCAL enable_seqscan = off")
+        plan = "\n".join(
+            row[0]
+            for row in connection.execute(
+                "EXPLAIN SELECT id FROM chunks ORDER BY embedding <=> %s::vector LIMIT 5",
+                (f"[{','.join(map(str, query))}]",),
+            )
+        )
+        assert "chunks_embedding" in plan, plan
+        assert titles(organization_id, outsider) == ["Public"] * 5
+        connection.rollback()
+    print("search smoke: ok")

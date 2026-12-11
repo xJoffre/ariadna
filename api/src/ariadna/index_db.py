@@ -155,6 +155,43 @@ def replace_chunks(
     )
 
 
+def search_chunks(
+    connection: Connection,
+    organization_id: UUID,
+    user_id: UUID,
+    vector: list[float],
+    k: int,
+) -> list[tuple[UUID, UUID, str, str, str, float]]:
+    return connection.execute(
+        """
+        SELECT chunk.id, document.id, document.title, document.url, chunk.content,
+               chunk.embedding <=> %(vector)s::vector
+        FROM chunks AS chunk
+        JOIN documents AS document ON document.id = chunk.document_id
+        WHERE chunk.organization_id = %(organization_id)s
+          AND EXISTS (
+            SELECT 1
+            FROM document_access AS access
+            JOIN principals AS principal ON principal.id = access.principal_id
+            JOIN connections AS source ON source.id = principal.connection_id
+            JOIN users AS reader ON reader.id = %(user_id)s
+            WHERE access.document_id = chunk.document_id
+              AND (principal.kind = 'public'
+                   OR (principal.kind = 'user' AND source.source = 'github'
+                       AND principal.external_id = reader.github_user_id::text))
+          )
+        ORDER BY chunk.embedding <=> %(vector)s::vector
+        LIMIT %(k)s
+        """,
+        {
+            "organization_id": organization_id,
+            "user_id": user_id,
+            "vector": f"[{','.join(map(str, vector))}]",
+            "k": k,
+        },
+    ).fetchall()
+
+
 def replace_access(
     connection: Connection,
     organization_id: UUID,

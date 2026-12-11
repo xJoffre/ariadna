@@ -67,3 +67,4 @@ jobs:
           uv run python -m ariadna.jobs
           uv run python -m ariadna.index_db
           uv run python -m ariadna.indexing
+          uv run python -m ariadna.search
