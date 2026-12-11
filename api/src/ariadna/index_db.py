@@ -109,6 +109,52 @@ def replace_documents(
     )
 
 
+def embedding_dimensions(connection: Connection) -> int:
+    return connection.execute(
+        "SELECT atttypmod FROM pg_attribute"
+        " WHERE attrelid = 'chunks'::regclass AND attname = 'embedding'"
+    ).fetchone()[0]
+
+
+def pending_documents(
+    connection: Connection, connection_id: UUID
+) -> list[tuple[UUID, str]]:
+    return connection.execute(
+        """
+        SELECT id, content FROM documents
+        WHERE connection_id = %s AND indexed_hash IS DISTINCT FROM content_hash
+        ORDER BY id
+        """,
+        (connection_id,),
+    ).fetchall()
+
+
+def replace_chunks(
+    connection: Connection,
+    document_id: UUID,
+    pieces: list[str],
+    vectors: list[list[float]],
+) -> None:
+    connection.execute("DELETE FROM chunks WHERE document_id = %s", (document_id,))
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            """
+            INSERT INTO chunks (organization_id, document_id, position, content, embedding)
+            SELECT organization_id, id, %s, %s, %s::vector FROM documents WHERE id = %s
+            """,
+            [
+                (position, piece, f"[{','.join(map(str, vector))}]", document_id)
+                for position, (piece, vector) in enumerate(
+                    zip(pieces, vectors, strict=True)
+                )
+            ],
+        )
+    connection.execute(
+        "UPDATE documents SET indexed_hash = content_hash WHERE id = %s",
+        (document_id,),
+    )
+
+
 def replace_access(
     connection: Connection,
     organization_id: UUID,

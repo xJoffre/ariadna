@@ -14,8 +14,10 @@ def complete(messages: list[dict[str, str]]) -> str:
     return response.choices[0].message.content
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    response = litellm.embedding(model=EMBEDDING_MODEL, input=texts)
+def embed(texts: list[str], dimensions: int | None = None) -> list[list[float]]:
+    response = litellm.embedding(
+        model=EMBEDDING_MODEL, input=texts, dimensions=dimensions
+    )
     return [item["embedding"] for item in response.data]
 
 

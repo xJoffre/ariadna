@@ -8,7 +8,7 @@ from uuid import UUID
 import httpx
 from psycopg import Connection
 
-from ariadna import github, index_db, jobs
+from ariadna import github, index_db, indexing, jobs
 from ariadna.accounts import AccessDenied, Context
 from ariadna.index_db import Document, Grantee
 from ariadna.jobs import Job
@@ -147,6 +147,7 @@ def sync_repository(connection: Connection, job: Job) -> None:
     index_db.replace_access(
         connection, job.organization_id, connection_id, prefix, grantees
     )
+    indexing.index_pending(connection, connection_id)
 
 
 def repository_documents(
