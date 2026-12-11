@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from io import BytesIO
 from typing import Any, NamedTuple
@@ -20,6 +21,9 @@ PDF = "application/pdf"
 FILES_QUERY = f"trashed = false and (mimeType = '{GOOGLE_DOC}' or mimeType = '{PDF}')"
 FILE_FIELDS = "nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink)"
 PAGE_SIZE = 100
+TIMEOUT_SECONDS = 60
+
+logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 
 class GoogleAccount(NamedTuple):
@@ -35,7 +39,7 @@ def authorize_url(state: str) -> str:
             "response_type": "code",
             "scope": f"openid email {DRIVE_SCOPE}",
             "access_type": "offline",
-            "prompt": "consent",
+            "prompt": "select_account consent",
             "include_granted_scopes": "true",
             "state": state,
         }
@@ -85,6 +89,7 @@ def drive_client(refresh_token: str) -> httpx.Client:
     )
     return httpx.Client(
         base_url=DRIVE_URL,
+        timeout=TIMEOUT_SECONDS,
         headers={"Authorization": f"Bearer {grant['access_token']}"},
     )
 

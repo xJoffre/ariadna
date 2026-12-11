@@ -84,6 +84,13 @@ def test_docs_and_pdfs_become_documents_with_their_text():
     )
 
 
+def test_a_file_that_cannot_be_downloaded_is_skipped_until_the_next_sync():
+    client = drive(
+        {"/drive/v3/files/doc-1/export": httpx.Response(403, json={"error": "limit"})}
+    )
+    assert drive_connector.drive_document(client, DOC) is None
+
+
 def test_an_unreadable_pdf_yields_no_text_instead_of_failing_the_sync():
     assert google.pdf_text(b"not a pdf") == ""
 

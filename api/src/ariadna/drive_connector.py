@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,8 @@ SOURCE = "google_drive"
 CONNECTION_EXTERNAL_ID = "drive"
 SYNC_CONNECTION = "drive_sync_connection"
 SYNC_ACCOUNT = "drive_sync_account"
+
+logger = logging.getLogger(__name__)
 
 
 def connect(
@@ -77,7 +80,9 @@ def sync_account(connection: Connection, job: Job) -> None:
     with google.drive_client(credentials.unseal(refresh_token)) as client:
         files = list(google.list_files(client))
         documents = [
-            drive_document(client, file) for file in files if changed(file, known)
+            document
+            for file in files
+            if changed(file, known) and (document := drive_document(client, file))
         ]
     index_db.upsert_documents(connection, job.organization_id, connection_id, documents)
     index_db.replace_principal_access(
@@ -95,11 +100,18 @@ def changed(file: dict[str, Any], known: dict[str, datetime]) -> bool:
     return known.get(file["id"]) != datetime.fromisoformat(file["modifiedTime"])
 
 
-def drive_document(client: httpx.Client, file: dict[str, Any]) -> Document:
+def drive_document(client: httpx.Client, file: dict[str, Any]) -> Document | None:
+    try:
+        text = google.file_text(client, file)
+    except httpx.HTTPError as error:
+        logger.warning(
+            "skipped Drive file %s until the next sync: %r", file["id"], error
+        )
+        return None
     return Document(
         file["id"],
         file["name"],
         file["webViewLink"],
-        google.file_text(client, file),
+        text,
         datetime.fromisoformat(file["modifiedTime"]),
     )
