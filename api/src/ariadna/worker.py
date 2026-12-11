@@ -5,5 +5,7 @@ HANDLERS: dict[str, jobs.Handler] = {
     github_connector.SYNC_REPOSITORY: github_connector.sync_repository,
 }
 
+SCHEDULERS: list[jobs.Scheduler] = [github_connector.schedule_reconciliations]
+
 if __name__ == "__main__":
-    jobs.run(HANDLERS)
+    jobs.run(HANDLERS, SCHEDULERS)

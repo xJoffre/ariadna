@@ -27,6 +27,7 @@ class Job(NamedTuple):
 
 
 Handler = Callable[[Connection, Job], None]
+Scheduler = Callable[[Connection], float | None]
 
 
 def enqueue(
@@ -107,7 +108,7 @@ def seconds_until_next_retry(connection: Connection) -> float | None:
     return None if seconds is None else float(seconds)
 
 
-def run(handlers: dict[str, Handler]) -> None:
+def run(handlers: dict[str, Handler], schedulers: list[Scheduler]) -> None:
     with (
         psycopg.connect(DATABASE_URL, autocommit=True) as listener,
         psycopg.connect(DATABASE_URL, autocommit=True) as connection,
@@ -116,7 +117,15 @@ def run(handlers: dict[str, Handler]) -> None:
         while True:
             while process_next(connection, handlers):
                 pass
-            timeout = seconds_until_next_retry(connection)
+            deadlines = [
+                seconds
+                for seconds in (
+                    seconds_until_next_retry(connection),
+                    *(schedule(connection) for schedule in schedulers),
+                )
+                if seconds is not None
+            ]
+            timeout = min(deadlines, default=None)
             for _ in listener.notifies(timeout=timeout, stop_after=1):
                 pass
 

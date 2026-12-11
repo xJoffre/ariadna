@@ -1,6 +1,6 @@
 import base64
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID
@@ -19,6 +19,7 @@ MARKDOWN_SUFFIX = ".md"
 PUBLIC = Grantee("public", "public", "public")
 SYNC_INSTALLATION = "github_sync_installation"
 SYNC_REPOSITORY = "github_sync_repository"
+RECONCILE_INTERVAL = timedelta(hours=1)
 REPOSITORY_EVENTS = {"issues", "member"}
 INSTALLATION_EVENTS = {
     "installation_repositories",
@@ -43,7 +44,11 @@ def connect(
     ):
         raise AccessDenied("installation_not_yours")
     connection_id = index_db.upsert_connection(
-        connection, context.organization_id, SOURCE, str(installation_id)
+        connection,
+        context.organization_id,
+        SOURCE,
+        str(installation_id),
+        RECONCILE_INTERVAL,
     )
     jobs.enqueue(
         connection,
@@ -106,14 +111,27 @@ def webhook_job(
     return None
 
 
+def schedule_reconciliations(connection: Connection) -> float | None:
+    index_db.queue_due_reconciliations(
+        connection, SOURCE, SYNC_INSTALLATION, RECONCILE_INTERVAL
+    )
+    return index_db.seconds_until_next_reconciliation(connection, SOURCE)
+
+
 def sync_installation(connection: Connection, job: Job) -> None:
+    connection_id = UUID(job.payload["connection_id"])
     installation_id = index_db.connection_external_id(
-        connection, job.organization_id, UUID(job.payload["connection_id"])
+        connection, job.organization_id, connection_id
     )
     with github.installation_client(installation_id) as client:
         repositories = list(
             github.paginate(client, "/installation/repositories", "repositories")
         )
+    index_db.delete_documents_outside(
+        connection,
+        connection_id,
+        [f"{repository['id']}:" for repository in repositories],
+    )
     for repository in repositories:
         jobs.enqueue(
             connection,

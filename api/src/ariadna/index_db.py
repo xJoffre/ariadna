@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 from uuid import UUID
 
@@ -23,18 +23,71 @@ class Grantee(NamedTuple):
 
 
 def upsert_connection(
-    connection: Connection, organization_id: UUID, source: str, external_id: str
+    connection: Connection,
+    organization_id: UUID,
+    source: str,
+    external_id: str,
+    reconcile_after: timedelta,
 ) -> UUID:
     return connection.execute(
         """
-        INSERT INTO connections (organization_id, source, external_id)
-        VALUES (%s, %s, %s)
+        INSERT INTO connections
+            (organization_id, source, external_id, next_reconcile_at)
+        VALUES (%s, %s, %s, now() + %s)
         ON CONFLICT (organization_id, source, external_id)
-        DO UPDATE SET status = 'active'
+        DO UPDATE SET status = 'active', next_reconcile_at = EXCLUDED.next_reconcile_at
         RETURNING id
         """,
-        (organization_id, source, external_id),
+        (organization_id, source, external_id, reconcile_after),
     ).fetchone()[0]
+
+
+def queue_due_reconciliations(
+    connection: Connection, source: str, kind: str, interval: timedelta
+) -> None:
+    connection.execute(
+        """
+        WITH due AS (
+            UPDATE connections SET next_reconcile_at = now() + %(interval)s
+            WHERE source = %(source)s AND status = 'active'
+              AND next_reconcile_at <= now()
+            RETURNING id, organization_id
+        )
+        INSERT INTO jobs (organization_id, kind, payload, idempotency_key)
+        SELECT organization_id, %(kind)s, jsonb_build_object('connection_id', id::text),
+               'reconcile:' || id || ':' || floor(extract(epoch FROM now()))::bigint
+        FROM due
+        ON CONFLICT (organization_id, idempotency_key) DO NOTHING
+        """,
+        {"interval": interval, "source": source, "kind": kind},
+    )
+
+
+def seconds_until_next_reconciliation(
+    connection: Connection, source: str
+) -> float | None:
+    seconds = connection.execute(
+        "SELECT extract(epoch FROM min(next_reconcile_at) - now()) FROM connections"
+        " WHERE source = %s AND status = 'active'",
+        (source,),
+    ).fetchone()[0]
+    return None if seconds is None else max(float(seconds), 0.0)
+
+
+def delete_documents_outside(
+    connection: Connection, connection_id: UUID, prefixes: list[str]
+) -> None:
+    connection.execute(
+        """
+        DELETE FROM documents AS document
+        WHERE document.connection_id = %s
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest(%s::text[]) AS prefix
+            WHERE starts_with(document.external_id, prefix)
+          )
+        """,
+        (connection_id, prefixes),
+    )
 
 
 def active_connections(
@@ -236,7 +289,9 @@ if __name__ == "__main__":
         organization_id = connection.execute(
             "INSERT INTO organizations (name) VALUES ('index smoke') RETURNING id"
         ).fetchone()[0]
-        connection_id = upsert_connection(connection, organization_id, "github", "1")
+        connection_id = upsert_connection(
+            connection, organization_id, "github", "1", timedelta(hours=-1)
+        )
         now = datetime.now(UTC)
         documents = [
             Document("7:file:a.md", "A", "https://a", "uno", now),
@@ -277,6 +332,25 @@ if __name__ == "__main__":
         assert active_connections(connection, "github", "1") == [
             (organization_id, connection_id)
         ]
+        queue_due_reconciliations(
+            connection, "github", "github_sync_installation", timedelta(hours=1)
+        )
+        queue_due_reconciliations(
+            connection, "github", "github_sync_installation", timedelta(hours=1)
+        )
+        queued = connection.execute(
+            "SELECT count(*) FROM jobs WHERE organization_id = %s"
+            " AND kind = 'github_sync_installation'",
+            (organization_id,),
+        ).fetchone()[0]
+        assert queued == 1, queued
+        assert 3500 < seconds_until_next_reconciliation(connection, "github") <= 3600
+        delete_documents_outside(connection, connection_id, ["8:"])
+        survivors = connection.execute(
+            "SELECT external_id FROM documents WHERE connection_id = %s",
+            (connection_id,),
+        ).fetchall()
+        assert survivors == [("8:file:c.md",)], survivors
         revoke_connection(connection, connection_id)
         assert active_connections(connection, "github", "1") == []
         remaining = connection.execute(
