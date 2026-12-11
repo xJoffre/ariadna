@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import psycopg
@@ -69,7 +69,7 @@ if __name__ == "__main__":
             for name, github_id in (("reader", -11), ("outsider", -12))
         )
         connection_id = index_db.upsert_connection(
-            connection, organization_id, "github", "1"
+            connection, organization_id, "github", "1", timedelta(hours=1)
         )
         now = datetime.now(UTC)
         index_db.replace_documents(

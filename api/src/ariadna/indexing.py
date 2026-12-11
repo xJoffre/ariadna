@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import batched
 from uuid import UUID
 
@@ -42,7 +42,7 @@ if __name__ == "__main__":
             "INSERT INTO organizations (name) VALUES ('indexing smoke') RETURNING id"
         ).fetchone()[0]
         connection_id = index_db.upsert_connection(
-            connection, organization_id, "github", "1"
+            connection, organization_id, "github", "1", timedelta(hours=1)
         )
 
         def store(content: str) -> None:
