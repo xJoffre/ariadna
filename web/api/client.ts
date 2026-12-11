@@ -11,6 +11,7 @@ import type {
   Context,
   Denied,
   GithubWebhook202,
+  GoogleCallbackParams,
   HTTPValidationError,
   Health200,
   Hit,
@@ -670,6 +671,139 @@ export const getSetupGithubUrl = (params: SetupGithubParams,) => {
 export const setupGithub = async (params: SetupGithubParams, options?: Parameters<typeof request>[1]): Promise<setupGithubResponse> => {
 
   return request<setupGithubResponse>(getSetupGithubUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type installGoogleResponse200 = {
+  data: unknown
+  status: 200
+}
+
+export type installGoogleResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type installGoogleResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type installGoogleResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type installGoogleResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type installGoogleResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type installGoogleResponseSuccess = (installGoogleResponse200) & {
+  headers: Headers;
+};
+export type installGoogleResponseError = (installGoogleResponse400 | installGoogleResponse401 | installGoogleResponse403 | installGoogleResponse409 | installGoogleResponse422) & {
+  headers: Headers;
+};
+
+export type installGoogleResponse = (installGoogleResponseSuccess | installGoogleResponseError)
+
+export const getInstallGoogleUrl = () => {
+
+
+
+
+  return `/connections/google/install`
+}
+
+/**
+ * @summary Install Google
+ */
+export const installGoogle = async ( options?: Parameters<typeof request>[1]): Promise<installGoogleResponse> => {
+
+  return request<installGoogleResponse>(getInstallGoogleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type googleCallbackResponse200 = {
+  data: unknown
+  status: 200
+}
+
+export type googleCallbackResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type googleCallbackResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type googleCallbackResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type googleCallbackResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type googleCallbackResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type googleCallbackResponseSuccess = (googleCallbackResponse200) & {
+  headers: Headers;
+};
+export type googleCallbackResponseError = (googleCallbackResponse400 | googleCallbackResponse401 | googleCallbackResponse403 | googleCallbackResponse409 | googleCallbackResponse422) & {
+  headers: Headers;
+};
+
+export type googleCallbackResponse = (googleCallbackResponseSuccess | googleCallbackResponseError)
+
+export const getGoogleCallbackUrl = (params: GoogleCallbackParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/connections/google/callback?${stringifiedParams}` : `/connections/google/callback`
+}
+
+/**
+ * @summary Google Callback
+ */
+export const googleCallback = async (params: GoogleCallbackParams, options?: Parameters<typeof request>[1]): Promise<googleCallbackResponse> => {
+
+  return request<googleCallbackResponse>(getGoogleCallbackUrl(params),
   {
     ...options,
     method: 'GET'

@@ -1,11 +1,16 @@
-from ariadna import github_connector, jobs
+from ariadna import drive_connector, github_connector, jobs
 
 HANDLERS: dict[str, jobs.Handler] = {
     github_connector.SYNC_INSTALLATION: github_connector.sync_installation,
     github_connector.SYNC_REPOSITORY: github_connector.sync_repository,
+    drive_connector.SYNC_CONNECTION: drive_connector.sync_connection,
+    drive_connector.SYNC_ACCOUNT: drive_connector.sync_account,
 }
 
-SCHEDULERS: list[jobs.Scheduler] = [github_connector.schedule_reconciliations]
+SCHEDULERS: list[jobs.Scheduler] = [
+    github_connector.schedule_reconciliations,
+    drive_connector.schedule_reconciliations,
+]
 
 if __name__ == "__main__":
     jobs.run(HANDLERS, SCHEDULERS)

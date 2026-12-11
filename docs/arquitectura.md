@@ -84,9 +84,18 @@ api y worker son el mismo paquete de Python con dos puntos de entrada.
 
 Todas las tablas llevan `organization_id` y una política de Row Level Security, salvo `organizations` y `users`: una persona puede pertenecer a varias organizaciones a través de `memberships`. Las claves foráneas incluyen `organization_id`, así que la base impide enlazar filas de organizaciones distintas. El esquema vive en `db/migrations`.
 
-Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs` y `agent_actions`. `jobs_notify_queued` envía `NOTIFY jobs` cuando un trabajo queda en cola, para despertar a los workers sin sondeo.
+Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs`, `agent_actions` y `drive_accounts`. `jobs_notify_queued` envía `NOTIFY jobs` cuando un trabajo queda en cola, para despertar a los workers sin sondeo.
 
 GitHub: los permisos de un repo privado son sus colaboradores efectivos (`affiliation=all`), que ya incluyen a quien accede por equipo o por la organización; por eso los equipos no se guardan como principals. Un repo público usa el principal `public`.
+
+Google Drive: cada miembro conecta su propia cuenta de Google (OAuth con `drive.readonly`; el token de refresco se guarda cifrado con `CREDENTIALS_KEY`). Con ese token el worker lista los Google Docs y PDF que esa persona puede abrir, y Google ya resuelve ahí la compartición directa, por grupo, por dominio y por unidad compartida. Cada archivo listado da acceso al principal `user` con el email de esa cuenta. Así, un documento compartido con un grupo lo ven solo los miembros que conectaron Drive; quien sale del grupo lo deja de ver en la siguiente sincronización, y un documento sin lectores se borra del índice. No se listan los grupos de Google porque una cuenta personal no puede leer sus miembros.
+
+No soportado en Drive:
+
+- Quien no conecta su Drive no ve documentos de Drive, aunque Google le dé acceso.
+- Archivos compartidos solo por enlace que la persona nunca abrió: no aparecen en su listado.
+- Hojas de cálculo, presentaciones, Word, imágenes y demás formatos.
+- PDF escaneados sin capa de texto (no hay OCR): no generan fragmentos y no aparecen en las búsquedas.
 
 | Tabla | Contenido |
 |---|---|
@@ -96,6 +105,7 @@ GitHub: los permisos de un repo privado son sus colaboradores efectivos (`affili
 | principals | A quién da permisos el origen: usuario, grupo, equipo de GitHub, dominio, enlace público |
 | principal_members | Miembros de cada grupo o equipo, por su identidad en el origen; se cruzan con `users` al consultar |
 | connections | Credenciales cifradas y estado de sincronización por origen |
+| drive_accounts | Cuenta de Google de cada miembro en la conexión de Drive y su token de refresco cifrado |
 | documents | Id externo, título, URL, hash del contenido, fecha de modificación en el origen |
 | document_access | Qué principals pueden ver cada documento |
 | chunks | Texto, embedding, `tsvector`, posición y metadatos |

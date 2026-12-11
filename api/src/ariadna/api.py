@@ -11,7 +11,16 @@ from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ariadna import accounts, audit_db, chat, github, github_connector, search
+from ariadna import (
+    accounts,
+    audit_db,
+    chat,
+    drive_connector,
+    github,
+    github_connector,
+    google,
+    search,
+)
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
 from ariadna.config import SECURE_COOKIES, WEB_URL
@@ -20,11 +29,15 @@ from ariadna.db import pool
 SESSION_COOKIE = "ariadna_session"
 STATE_COOKIE = "ariadna_oauth_state"
 INSTALL_STATE_COOKIE = "ariadna_install_state"
+GOOGLE_STATE_COOKIE = "ariadna_google_state"
 STATE_TTL_SECONDS = 600
 STATUS_BY_REASON = {
     "not_signed_in": 401,
     "invalid_oauth_state": 400,
     "github_rejected_code": 400,
+    "google_rejected_code": 400,
+    "drive_scope_missing": 403,
+    "google_account_in_use": 409,
     "no_verified_email": 403,
     "not_a_member": 403,
     "not_allowed": 403,
@@ -208,6 +221,29 @@ def setup_github(
     github_connector.connect(connection, context, installation_id, state)
     response = RedirectResponse(WEB_URL)
     response.delete_cookie(INSTALL_STATE_COOKIE)
+    return response
+
+
+@app.get("/connections/google/install")
+def install_google(context: CurrentContext) -> RedirectResponse:
+    state = secrets.token_urlsafe(16)
+    response = RedirectResponse(google.authorize_url(state))
+    set_cookie(response, GOOGLE_STATE_COOKIE, state, STATE_TTL_SECONDS)
+    return response
+
+
+@app.get("/connections/google/callback")
+def google_callback(
+    code: str,
+    state: str,
+    context: CurrentContext,
+    connection: Database,
+    expected_state: Annotated[str | None, Cookie(alias=GOOGLE_STATE_COOKIE)] = None,
+) -> RedirectResponse:
+    check_state(state, expected_state)
+    drive_connector.connect(connection, context, google.exchange_code(code), state)
+    response = RedirectResponse(WEB_URL)
+    response.delete_cookie(GOOGLE_STATE_COOKIE)
     return response
 
 

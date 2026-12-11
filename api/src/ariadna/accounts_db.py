@@ -10,6 +10,17 @@ from ariadna.accounts import AccessDenied, Membership, Session
 from ariadna.config import DATABASE_URL
 
 
+def link_google_email(connection: Connection, user_id: UUID, google_email: str) -> None:
+    try:
+        with connection.transaction():
+            connection.execute(
+                "UPDATE users SET google_email = %s WHERE id = %s",
+                (google_email, user_id),
+            )
+    except psycopg.errors.UniqueViolation as error:
+        raise AccessDenied("google_account_in_use") from error
+
+
 class PostgresAccountStore:
     def __init__(self, connection: Connection) -> None:
         self.connection = connection
