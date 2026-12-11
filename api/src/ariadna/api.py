@@ -267,6 +267,21 @@ def github_webhook(
     }
 
 
+@app.post("/webhooks/google", status_code=202)
+def google_webhook(
+    connection: Database,
+    channel_id: Annotated[UUID, Header(alias="X-Goog-Channel-ID")],
+    state: Annotated[str, Header(alias="X-Goog-Resource-State")],
+    message: Annotated[int, Header(alias="X-Goog-Message-Number")],
+    token: Annotated[str | None, Header(alias="X-Goog-Channel-Token")] = None,
+) -> dict[str, int]:
+    return {
+        "jobs": drive_connector.handle_notification(
+            connection, channel_id, token, state, message
+        )
+    }
+
+
 @app.get("/search")
 def search_documents(
     q: Annotated[str, Query(min_length=1, max_length=1000)],

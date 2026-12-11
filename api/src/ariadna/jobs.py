@@ -48,6 +48,27 @@ def enqueue(
     return cursor.rowcount == 1
 
 
+def enqueue_unless_waiting(
+    connection: Connection,
+    organization_id: UUID,
+    kind: str,
+    payload: dict[str, Any],
+    idempotency_key: str,
+) -> bool:
+    waiting = connection.execute(
+        """
+        SELECT 1 FROM jobs
+        WHERE organization_id = %s AND kind = %s AND payload = %s
+          AND status = 'queued'
+        LIMIT 1 FOR UPDATE SKIP LOCKED
+        """,
+        (organization_id, kind, Jsonb(payload)),
+    ).fetchone()
+    return waiting is None and enqueue(
+        connection, organization_id, kind, payload, idempotency_key
+    )
+
+
 def process_next(connection: Connection, handlers: dict[str, Handler]) -> bool:
     with connection.transaction():
         row = connection.execute(
@@ -201,6 +222,21 @@ if __name__ == "__main__":
                 "SELECT status FROM jobs WHERE idempotency_key = 'unknown-1'"
             ).fetchone()[0]
             assert status == "failed", status
+
+            payload = {"account": "a"}
+            assert enqueue_unless_waiting(
+                connection, organization_id, "sync", payload, "sync-1"
+            )
+            assert not enqueue_unless_waiting(
+                connection, organization_id, "sync", payload, "sync-2"
+            )
+            with psycopg.connect(DATABASE_URL) as running, running.transaction():
+                running.execute(
+                    "SELECT 1 FROM jobs WHERE idempotency_key = 'sync-1' FOR UPDATE"
+                )
+                assert enqueue_unless_waiting(
+                    connection, organization_id, "sync", payload, "sync-3"
+                )
         finally:
             connection.execute(
                 "DELETE FROM organizations WHERE id = %s", (organization_id,)

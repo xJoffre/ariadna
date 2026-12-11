@@ -1,4 +1,6 @@
+import json
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import httpx
 
@@ -102,6 +104,32 @@ def test_only_files_modified_since_the_last_sync_are_fetched():
         {**DOC, "modifiedTime": "2026-12-02T08:00:00Z"}, known
     )
     assert drive_connector.changed(PDF_FILE, known)
+
+
+def test_changes_are_watched_on_a_channel_that_carries_its_token():
+    sent = {}
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/startPageToken"):
+            return httpx.Response(200, json={"startPageToken": "42"})
+        sent.update(json.loads(request.content), page=request.url.params["pageToken"])
+        return httpx.Response(
+            200, json={"resourceId": "r-1", "expiration": str(sent["expiration"])}
+        )
+
+    client = httpx.Client(
+        base_url=google.DRIVE_URL, transport=httpx.MockTransport(respond)
+    )
+    channel_id = uuid4()
+    channel = google.watch_changes(client, channel_id, "secret")
+    assert (sent["id"], sent["token"], sent["page"]) == (
+        str(channel_id),
+        "secret",
+        "42",
+    )
+    assert sent["address"] == google.GOOGLE_WEBHOOK_URL
+    assert channel.resource_id == "r-1"
+    assert channel.expires_at > datetime.now(UTC) + google.CHANNEL_TTL / 2
 
 
 def test_install_redirects_to_google_asking_for_offline_drive_access(signed_in):

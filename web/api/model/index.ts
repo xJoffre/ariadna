@@ -17,6 +17,8 @@ export * from './errorEvent.zod';
 export * from './githubWebhook202.zod';
 export * from './githubWebhookHeaders.zod';
 export * from './googleCallbackParams.zod';
+export * from './googleWebhook202.zod';
+export * from './googleWebhookHeaders.zod';
 export * from './hTTPValidationError.zod';
 export * from './health200.zod';
 export * from './hit.zod';

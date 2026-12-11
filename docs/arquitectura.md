@@ -90,6 +90,8 @@ GitHub: los permisos de un repo privado son sus colaboradores efectivos (`affili
 
 Google Drive: cada miembro conecta su propia cuenta de Google (OAuth con `drive.readonly`; el token de refresco se guarda cifrado con `CREDENTIALS_KEY`). Con ese token el worker lista los Google Docs y PDF que esa persona puede abrir, y Google ya resuelve ahí la compartición directa, por grupo, por dominio y por unidad compartida. Cada archivo listado da acceso al principal `user` con el email de esa cuenta. Así, un documento compartido con un grupo lo ven solo los miembros que conectaron Drive; quien sale del grupo lo deja de ver en la siguiente sincronización, y un documento sin lectores se borra del índice. No se listan los grupos de Google porque una cuenta personal no puede leer sus miembros.
 
+Los cambios de Drive llegan por notificaciones push: cada cuenta abre un canal de `changes.watch` que dura 6 días, y la sincronización horaria lo renueva cuando le queda menos de uno. Google devuelve en cada aviso el token secreto del canal, que se compara con su hash guardado. Un aviso válido encola una sincronización completa de esa cuenta, salvo que ya haya una esperando. Google Docs agrupa las ediciones y las anuncia alrededor de un minuto después. Techo: cada aviso vuelve a listar todo el Drive de la cuenta y solo descarga lo modificado; con Drives de miles de archivos convendrá pasar a `changes.list` con su token de página.
+
 No soportado en Drive:
 
 - Quien no conecta su Drive no ve documentos de Drive, aunque Google le dé acceso.
