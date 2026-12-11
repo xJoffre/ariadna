@@ -1,0 +1,42 @@
+{
+  "empty": {
+    "title": "Pregunta sobre los documentos de {{organization}}",
+    "description": "Ariadna busca en los repositorios conectados y cita de dónde sale cada respuesta."
+  },
+  "composer": {
+    "label": "Tu pregunta",
+    "placeholder": "Pregunta a Ariadna…",
+    "send": "Preguntar",
+    "stop": "Detener",
+    "permissions": "Solo se usan los documentos a los que tienes acceso."
+  },
+  "turn": {
+    "you": "Tú",
+    "assistant": "Ariadna",
+    "writing": "Ariadna está escribiendo",
+    "searching": "Buscando en tus documentos…"
+  },
+  "noAnswer": {
+    "title": "No encontré nada sobre esto en los documentos a los que tienes acceso.",
+    "hint": "Prueba con otras palabras o conecta el repositorio donde esté."
+  },
+  "failed": {
+    "answerFailed": "La respuesta se cortó: el modelo no respondió a tiempo.",
+    "requestFailed": "No se pudo conectar con Ariadna.",
+    "hint": "Tu pregunta sigue aquí; puedes volver a intentarlo.",
+    "retry": "Reintentar"
+  },
+  "sources": {
+    "title": "Fuentes",
+    "show_one": "{{count}} fuente",
+    "show_other": "{{count}} fuentes",
+    "hide": "Ocultar fuentes",
+    "open": "Abrir documento",
+    "consulted": "Consultada, sin citar",
+    "cite": "Fuente {{number}}: {{title}}",
+    "empty": {
+      "title": "Aún no hay fuentes",
+      "description": "Los documentos que cite Ariadna aparecerán aquí."
+    }
+  }
+}

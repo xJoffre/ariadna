@@ -1,0 +1,10 @@
+{
+  "picker": "Organización",
+  "connectGitHub": "Conectar GitHub",
+  "create": {
+    "title": "Crea tu organización",
+    "description": "Ariadna separa los documentos y los permisos de cada organización. Empieza creando la tuya.",
+    "name": "Nombre de la organización",
+    "submit": "Crear organización"
+  }
+}

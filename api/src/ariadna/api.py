@@ -6,11 +6,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Cookie, Depends, FastAPI, Header, Query, Request, Response
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ariadna import accounts, github, github_connector, search
+from ariadna import accounts, audit_db, chat, github, github_connector, search
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
 from ariadna.config import SECURE_COOKIES, WEB_URL
@@ -40,7 +41,25 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     pool.close()
 
 
-app = FastAPI(title="Ariadna", lifespan=lifespan)
+class Denied(BaseModel):
+    detail: str
+
+
+app = FastAPI(
+    title="Ariadna",
+    lifespan=lifespan,
+    generate_unique_id_function=lambda route: route.name,
+    responses={
+        status: {"model": Denied} for status in sorted(set(STATUS_BY_REASON.values()))
+    },
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[WEB_URL],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(AccessDenied)
@@ -55,7 +74,7 @@ def database() -> Iterator[Connection]:
         yield connection
 
 
-Database = Annotated[Connection, Depends(database)]
+Database = Annotated[Connection, Depends(database, scope="function")]
 
 
 def account_store(connection: Database) -> AccountStore:
@@ -99,6 +118,10 @@ class OrganizationCreated(BaseModel):
 
 class OrganizationSelection(BaseModel):
     organization_id: UUID
+
+
+class ChatQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
 
 
 @app.get("/health")
@@ -216,3 +239,26 @@ def search_documents(
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[search.Hit]:
     return search.search(connection, context, q, k)
+
+
+@app.post(
+    "/chat",
+    response_model=None,
+    responses={200: {"model": chat.ChatEvent, "content": {"text/event-stream": {}}}},
+)
+def ask(
+    body: ChatQuestion, context: CurrentContext, connection: Database
+) -> StreamingResponse:
+    hits = search.search(connection, context, body.question, chat.TOP_K)
+    audit_db.record(
+        connection,
+        context.organization_id,
+        context.user_id,
+        "query",
+        {"question": body.question, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+    )
+    return StreamingResponse(
+        chat.server_sent(chat.events(chat.prepare(body.question, hits))),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
