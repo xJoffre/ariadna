@@ -1,0 +1,35 @@
+.screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.title {
+  margin: var(--space-2) 0 0;
+  font: 600 var(--text-2xl) / 1.2 var(--font-text);
+}
+
+.description {
+  margin: 0;
+  max-width: 44ch;
+  font: var(--text-lg) / 1.5 var(--font-text);
+  color: var(--color-ink-muted);
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 600 var(--text-md) var(--font-ui);
+  text-decoration: none;
+}

@@ -21,6 +21,8 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
     defaults:
       run:
         working-directory: web
@@ -32,6 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm run generate && git diff --exit-code -- api
       - run: npm run lint
       - run: npm test
       - run: npm run build

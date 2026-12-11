@@ -7,12 +7,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest"
+    "test": "vitest",
+    "generate": "orval"
   },
   "dependencies": {
+    "i18next": "^27.2.11",
+    "lucide-react": "^1.89.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-i18next": "^18.0.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -24,6 +29,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "jsdom": "^29.1.1",
+    "orval": "^8.52.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
