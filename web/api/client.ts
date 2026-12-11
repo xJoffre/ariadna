@@ -12,6 +12,7 @@ import type {
   Denied,
   GithubWebhook202,
   GoogleCallbackParams,
+  GoogleWebhook202,
   HTTPValidationError,
   Health200,
   Hit,
@@ -867,6 +868,69 @@ export const getGithubWebhookUrl = () => {
 export const githubWebhook = async ( options?: Parameters<typeof request>[1]): Promise<githubWebhookResponse> => {
 
   return request<githubWebhookResponse>(getGithubWebhookUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type googleWebhookResponse202 = {
+  data: GoogleWebhook202
+  status: 202
+}
+
+export type googleWebhookResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type googleWebhookResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type googleWebhookResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type googleWebhookResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type googleWebhookResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type googleWebhookResponseSuccess = (googleWebhookResponse202) & {
+  headers: Headers;
+};
+export type googleWebhookResponseError = (googleWebhookResponse400 | googleWebhookResponse401 | googleWebhookResponse403 | googleWebhookResponse409 | googleWebhookResponse422) & {
+  headers: Headers;
+};
+
+export type googleWebhookResponse = (googleWebhookResponseSuccess | googleWebhookResponseError)
+
+export const getGoogleWebhookUrl = () => {
+
+
+
+
+  return `/webhooks/google`
+}
+
+/**
+ * @summary Google Webhook
+ */
+export const googleWebhook = async ( options?: Parameters<typeof request>[1]): Promise<googleWebhookResponse> => {
+
+  return request<googleWebhookResponse>(getGoogleWebhookUrl(),
   {
     ...options,
     method: 'POST'

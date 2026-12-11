@@ -29,5 +29,6 @@ os.environ.update(
     GOOGLE_CLIENT_ID="test",
     GOOGLE_CLIENT_SECRET="test",
     GOOGLE_REDIRECT_URI="http://localhost:8000/connections/google/callback",
+    GOOGLE_WEBHOOK_URL="https://hooks.example/webhooks/google",
     CREDENTIALS_KEY=Fernet.generate_key().decode(),
 )

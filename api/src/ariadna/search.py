@@ -158,9 +158,9 @@ if __name__ == "__main__":
             index_db.upsert_drive_account(
                 connection, organization_id, drive_id, user, email, b"sealed"
             )
-        assert index_db.drive_account(
-            connection, organization_id, drive_id, reader
-        ) == (
+        assert index_db.drive_account(connection, organization_id, drive_id, reader)[
+            :2
+        ] == (
             "reader@gmail.example",
             b"sealed",
         )

@@ -1,15 +1,22 @@
 import logging
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any, NamedTuple
 from urllib.parse import urlencode
+from uuid import UUID
 
 import httpx
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from ariadna.accounts import AccessDenied
-from ariadna.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+from ariadna.config import (
+    GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET,
+    GOOGLE_REDIRECT_URI,
+    GOOGLE_WEBHOOK_URL,
+)
 
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -22,6 +29,7 @@ FILES_QUERY = f"trashed = false and (mimeType = '{GOOGLE_DOC}' or mimeType = '{P
 FILE_FIELDS = "nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink)"
 PAGE_SIZE = 100
 TIMEOUT_SECONDS = 60
+CHANNEL_TTL = timedelta(days=6)
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
@@ -29,6 +37,11 @@ logging.getLogger("pypdf").setLevel(logging.ERROR)
 class GoogleAccount(NamedTuple):
     email: str
     refresh_token: str
+
+
+class Channel(NamedTuple):
+    resource_id: str
+    expires_at: datetime
 
 
 def authorize_url(state: str) -> str:
@@ -108,6 +121,44 @@ def list_files(client: httpx.Client) -> Iterator[dict[str, Any]]:
         if "nextPageToken" not in page:
             return
         params["pageToken"] = page["nextPageToken"]
+
+
+def watch_changes(client: httpx.Client, channel_id: UUID, token: str) -> Channel:
+    page_token = (
+        client.get("/changes/startPageToken")
+        .raise_for_status()
+        .json()["startPageToken"]
+    )
+    expiration = datetime.now(UTC) + CHANNEL_TTL
+    channel = (
+        client.post(
+            "/changes/watch",
+            params={
+                "pageToken": page_token,
+                "supportsAllDrives": True,
+                "includeItemsFromAllDrives": True,
+            },
+            json={
+                "id": str(channel_id),
+                "type": "web_hook",
+                "address": GOOGLE_WEBHOOK_URL,
+                "token": token,
+                "expiration": int(expiration.timestamp() * 1000),
+            },
+        )
+        .raise_for_status()
+        .json()
+    )
+    return Channel(
+        channel["resourceId"],
+        datetime.fromtimestamp(int(channel["expiration"]) / 1000, UTC),
+    )
+
+
+def stop_channel(client: httpx.Client, channel_id: UUID, resource_id: str) -> None:
+    client.post(
+        "/channels/stop", json={"id": str(channel_id), "resourceId": resource_id}
+    )
 
 
 def file_text(client: httpx.Client, file: dict[str, Any]) -> str:

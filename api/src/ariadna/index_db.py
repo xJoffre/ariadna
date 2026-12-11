@@ -19,6 +19,21 @@ class Document(NamedTuple):
 RECONCILE_INTERVAL = timedelta(hours=1)
 
 
+class DriveAccount(NamedTuple):
+    google_email: str
+    refresh_token: bytes
+    channel_id: UUID | None
+    channel_resource_id: str | None
+    channel_expires_at: datetime | None
+
+
+class ChannelOwner(NamedTuple):
+    organization_id: UUID
+    connection_id: UUID
+    user_id: UUID
+    token_hash: bytes
+
+
 class Grantee(NamedTuple):
     kind: str
     external_id: str
@@ -213,7 +228,11 @@ def upsert_drive_account(
         VALUES (%s, %s, %s, %s, %s)
         ON CONFLICT (connection_id, user_id) DO UPDATE SET
             google_email = EXCLUDED.google_email,
-            refresh_token = EXCLUDED.refresh_token
+            refresh_token = EXCLUDED.refresh_token,
+            channel_id = NULL,
+            channel_token_hash = NULL,
+            channel_resource_id = NULL,
+            channel_expires_at = NULL
         """,
         (organization_id, connection_id, user_id, google_email, refresh_token),
     )
@@ -221,15 +240,49 @@ def upsert_drive_account(
 
 def drive_account(
     connection: Connection, organization_id: UUID, connection_id: UUID, user_id: UUID
-) -> tuple[str, bytes]:
+) -> DriveAccount:
     row = connection.execute(
-        "SELECT google_email, refresh_token FROM drive_accounts"
-        " WHERE organization_id = %s AND connection_id = %s AND user_id = %s",
+        """
+        SELECT google_email, refresh_token, channel_id, channel_resource_id,
+               channel_expires_at
+        FROM drive_accounts
+        WHERE organization_id = %s AND connection_id = %s AND user_id = %s
+        """,
         (organization_id, connection_id, user_id),
     ).fetchone()
     if row is None:
         raise LookupError(f"no Drive account for user {user_id} in {connection_id}")
-    return row[0], bytes(row[1])
+    return DriveAccount(row[0], bytes(row[1]), *row[2:])
+
+
+def set_drive_channel(
+    connection: Connection,
+    connection_id: UUID,
+    user_id: UUID,
+    channel_id: UUID,
+    token_hash: bytes,
+    resource_id: str,
+    expires_at: datetime,
+) -> None:
+    connection.execute(
+        """
+        UPDATE drive_accounts SET channel_id = %s, channel_token_hash = %s,
+            channel_resource_id = %s, channel_expires_at = %s
+        WHERE connection_id = %s AND user_id = %s
+        """,
+        (channel_id, token_hash, resource_id, expires_at, connection_id, user_id),
+    )
+
+
+def drive_channel_owner(
+    connection: Connection, channel_id: UUID
+) -> ChannelOwner | None:
+    row = connection.execute(
+        "SELECT organization_id, connection_id, user_id, channel_token_hash"
+        " FROM drive_accounts WHERE channel_id = %s",
+        (channel_id,),
+    ).fetchone()
+    return None if row is None else ChannelOwner(*row[:3], bytes(row[3]))
 
 
 def drive_account_users(
