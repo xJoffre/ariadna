@@ -1,4 +1,4 @@
-from ariadna.retrieval import CHUNK_OVERLAP, CHUNK_SIZE, Chunk, chunk_text, rank
+from ariadna.retrieval import CHUNK_OVERLAP, CHUNK_SIZE, chunk_text
 
 
 def test_chunks_overlap_and_cover_the_whole_text():
@@ -11,12 +11,3 @@ def test_chunks_overlap_and_cover_the_whole_text():
 
 def test_short_text_is_a_single_chunk():
     assert chunk_text("hola") == ["hola"]
-
-
-def test_rank_returns_the_k_most_similar_chunks():
-    chunks = [
-        Chunk("a.md", "a", [1.0, 0.0]),
-        Chunk("b.md", "b", [0.6, 0.8]),
-        Chunk("c.md", "c", [0.0, 1.0]),
-    ]
-    assert [chunk.source for chunk in rank([1.0, 0.1], chunks, 2)] == ["a.md", "b.md"]

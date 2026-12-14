@@ -11,11 +11,7 @@ google_group = "teselia-clinicas@googlegroups.com"
 [people.pablo]
 github = "login-de-plataforma"
 google = "persona-plataforma@gmail.com"
-team = "plataforma"
-role = "owner"
 
 [people.clara]
 github = "login-de-clinicas"
 google = "persona-clinicas@gmail.com"
-team = "clinicas"
-role = "member"

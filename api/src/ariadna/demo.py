@@ -9,6 +9,7 @@ import tempfile
 import time
 import tomllib
 import webbrowser
+from functools import cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,29 @@ def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
     return tomllib.loads(header), body.lstrip("\n")
 
 
+@cache
+def corpus_settings(name: str) -> dict[str, Any]:
+    return tomllib.loads((CORPUS / name).read_text(encoding="utf-8"))
+
+
+def people() -> dict[str, Any]:
+    return corpus_settings("people.toml")
+
+
+def repositories() -> dict[str, Any]:
+    return corpus_settings("repos.toml")
+
+
+def can_read(person: str, path: str) -> bool:
+    team = people()[person]["team"]
+    area, name, *_ = path.split("/")
+    if area in {"github", "issues"}:
+        repository = repositories()[name]
+        return not repository["private"] or team in repository["teams"]
+    meta, _ = read_markdown(CORPUS / path)
+    return bool({person, team} & set(meta["access"]))
+
+
 def drive_grantee(key: str, identities: dict[str, Any]) -> dict[str, str]:
     if key in identities["teams"]:
         return {
@@ -73,7 +97,6 @@ def github_token() -> str:
 def load_github(identities: dict[str, Any]) -> None:
     organization = identities["github_organization"]
     token = github_token()
-    repositories = tomllib.loads((CORPUS / "repos.toml").read_text(encoding="utf-8"))
     with github.api_client(token) as client:
         client.timeout = httpx.Timeout(GITHUB_TIMEOUT_SECONDS)
         client.get(f"/orgs/{organization}").raise_for_status()
@@ -86,12 +109,13 @@ def load_github(identities: dict[str, Any]) -> None:
             )
             if response.status_code != httpx.codes.UNPROCESSABLE_ENTITY:
                 response.raise_for_status()
-        for person in identities["people"].values():
+        for key, person in identities["people"].items():
             client.put(
-                f"/orgs/{organization}/teams/{person['team']}/memberships/{person['github']}",
+                f"/orgs/{organization}/teams/{people()[key]['team']}"
+                f"/memberships/{person['github']}",
                 json={"role": "member"},
             ).raise_for_status()
-        for name, spec in repositories.items():
+        for name, spec in repositories().items():
             reset_repository(client, token, organization, name, spec)
             for team in spec["teams"]:
                 client.put(
@@ -309,12 +333,12 @@ def load_ariadna(identities: dict[str, Any]) -> None:
         psycopg.connect(DATABASE_URL) as connection,
     ):
         roles = {}
-        for person in identities["people"].values():
+        for key, person in identities["people"].items():
             user = client.get(f"/users/{person['github']}").raise_for_status().json()
             user_id = ensure_github_user(
                 connection, user["id"], user["login"], user.get("name") or user["login"]
             )
-            roles[user_id] = person["role"]
+            roles[user_id] = people()[key]["role"]
         owner = next(user_id for user_id, role in roles.items() if role == "owner")
         name = identities["ariadna_organization"]
         organization_id = owned_organization(

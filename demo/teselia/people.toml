@@ -1,0 +1,9 @@
+[pablo]
+name = "Pablo Herrero"
+team = "plataforma"
+role = "owner"
+
+[clara]
+name = "Clara Vidal"
+team = "clinicas"
+role = "member"
