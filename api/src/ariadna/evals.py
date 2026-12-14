@@ -251,6 +251,7 @@ def run_configuration() -> dict[str, Any]:
         "commit": git("rev-parse", "--short", "HEAD")
         + ("+cambios" if git("status", "--porcelain") else ""),
         "embedding_model": EMBEDDING_MODEL,
+        "search": search.SEARCH_STRATEGY,
         "chunking": CHUNKING_STRATEGY,
         "chunk_size": CHUNK_SIZE,
         "chunk_overlap": CHUNK_OVERLAP,

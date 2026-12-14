@@ -12,6 +12,8 @@ from ariadna.config import DATABASE_URL
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
 
+SEARCH_STRATEGY = "hybrid_rrf"
+
 
 class Hit(BaseModel, frozen=True):
     chunk_id: UUID
@@ -19,7 +21,7 @@ class Hit(BaseModel, frozen=True):
     title: str
     url: str
     content: str
-    distance: float
+    score: float
 
 
 def search(
@@ -37,10 +39,10 @@ def search(
             title=row[2],
             url=row[3],
             content=row[4],
-            distance=row[5],
+            score=row[5],
         )
         for row in index_db.search_chunks(
-            connection, context.organization_id, context.user_id, vector, k
+            connection, context.organization_id, context.user_id, query, vector, k
         )
     ]
 
@@ -121,11 +123,11 @@ if __name__ == "__main__":
         )
         query = axis(0)
 
-        def titles(organization: UUID, user: UUID) -> list[str]:
+        def titles(organization: UUID, user: UUID, text: str = "") -> list[str]:
             return [
                 row[2]
                 for row in index_db.search_chunks(
-                    connection, organization, user, query, 5
+                    connection, organization, user, text, query, 5
                 )
             ]
 
@@ -195,5 +197,38 @@ if __name__ == "__main__":
         assert "Group" not in titles(organization_id, outsider)
         sync("reader@gmail.example", [])
         assert "Group" not in titles(organization_id, reader)
+        index_db.replace_documents(
+            connection,
+            organization_id,
+            connection_id,
+            "3:",
+            [
+                Document(
+                    "3:file:lexical.md",
+                    "Lexical",
+                    "https://l",
+                    "vacaciones anuales",
+                    now,
+                )
+            ],
+        )
+        index_db.replace_access(
+            connection,
+            organization_id,
+            connection_id,
+            "3:",
+            [Grantee("user", "-11", "reader")],
+        )
+        lexical_doc_id = connection.execute(
+            "SELECT id FROM documents WHERE external_id = '3:file:lexical.md'"
+            " AND organization_id = %s",
+            (organization_id,),
+        ).fetchone()[0]
+        index_db.replace_chunks(
+            connection, lexical_doc_id, ["vacaciones anuales en teselia"], [axis(4)]
+        )
+        query = axis(1)
+        assert titles(organization_id, reader, "vacaciones")[0] == "Lexical"
+        assert "Lexical" not in titles(organization_id, outsider, "vacaciones")
         connection.rollback()
     print("search smoke: ok")

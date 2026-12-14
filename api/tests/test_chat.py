@@ -16,7 +16,7 @@ def hit(document_id, title, content):
         title=title,
         url=f"https://github.com/teselia/turnos/{title}",
         content=content,
-        distance=0.1,
+        score=0.1,
     )
 
 

@@ -1670,9 +1670,9 @@
             "type": "string",
             "title": "Content"
           },
-          "distance": {
+          "score": {
             "type": "number",
-            "title": "Distance"
+            "title": "Score"
           }
         },
         "type": "object",
@@ -1682,7 +1682,7 @@
           "title",
           "url",
           "content",
-          "distance"
+          "score"
         ],
         "title": "Hit"
       },

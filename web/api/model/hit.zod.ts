@@ -12,7 +12,7 @@ export const Hit = zod.object({
   "title": zod.string(),
   "url": zod.string(),
   "content": zod.string(),
-  "distance": zod.number()
+  "score": zod.number()
 })
 
 export type Hit = zod.input<typeof Hit>;
