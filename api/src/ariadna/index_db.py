@@ -19,6 +19,7 @@ class Document(NamedTuple):
 RECONCILE_INTERVAL = timedelta(hours=1)
 RRF_K = 60
 CANDIDATES = 50
+LEXICAL_WEIGHT = 0.5
 READABLE_CHUNK = """
     EXISTS (
         SELECT 1
@@ -405,11 +406,11 @@ def search_chunks(
             ) AS lexical_candidates
         ),
         fused AS (
-            SELECT id, sum(1.0::double precision / (%(rrf_k)s + rank)) AS score
+            SELECT id, sum(weight / (%(rrf_k)s + rank)) AS score
             FROM (
-                SELECT id, rank FROM semantic
+                SELECT id, rank, 1.0::double precision AS weight FROM semantic
                 UNION ALL
-                SELECT id, rank FROM lexical
+                SELECT id, rank, %(lexical_weight)s::double precision FROM lexical
             ) AS candidates
             GROUP BY id
             ORDER BY score DESC, id
@@ -430,6 +431,7 @@ def search_chunks(
             "k": k,
             "rrf_k": RRF_K,
             "candidates": CANDIDATES,
+            "lexical_weight": LEXICAL_WEIGHT,
         },
     ).fetchall()
 
