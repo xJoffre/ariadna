@@ -1,9 +1,6 @@
-from uuid import uuid4
-
 from fastapi.testclient import TestClient
 
-from ariadna import index_db, search
-from ariadna.accounts import Context
+from ariadna import search
 from ariadna.api import app, database
 
 
@@ -36,38 +33,3 @@ def test_search_needs_a_session_and_a_bounded_k(store, signed_in):
         json=ana.post("/organizations", json={"name": "Teselia"}).json(),
     )
     assert ana.get("/search", params={"q": "x", "k": 0}).status_code == 422
-
-
-def test_search_passes_query_and_returns_score(monkeypatch):
-    calls = []
-    chunk_id, document_id = uuid4(), uuid4()
-    organization_id, user_id = uuid4(), uuid4()
-    monkeypatch.setattr(index_db, "embedding_dimensions", lambda _: 2)
-    monkeypatch.setattr(
-        index_db,
-        "search_chunks",
-        lambda conn, org, usr, q, vec, k: (
-            calls.append((conn, org, usr, q, vec, k))
-            or [(chunk_id, document_id, "Guía", "https://g", "texto", 0.032)]
-        ),
-    )
-    context = Context(
-        organization_id=organization_id,
-        user_id=user_id,
-        github_user_id=None,
-        role="member",
-    )
-    hits = search.search(
-        None, context, "vacaciones", 4, embed=lambda texts, dims: [[0.5, 0.5]]
-    )
-    assert calls == [(None, organization_id, user_id, "vacaciones", [0.5, 0.5], 4)]
-    assert hits == [
-        search.Hit(
-            chunk_id=chunk_id,
-            document_id=document_id,
-            title="Guía",
-            url="https://g",
-            content="texto",
-            score=0.032,
-        )
-    ]

@@ -17,24 +17,6 @@ class Document(NamedTuple):
 
 
 RECONCILE_INTERVAL = timedelta(hours=1)
-RRF_K = 60
-CANDIDATES = 50
-LEXICAL_WEIGHT = 0.5
-READABLE_CHUNK = """
-    EXISTS (
-        SELECT 1
-        FROM document_access AS access
-        JOIN principals AS principal ON principal.id = access.principal_id
-        JOIN connections AS source ON source.id = principal.connection_id
-        JOIN users AS reader ON reader.id = %(user_id)s
-        WHERE access.document_id = chunk.document_id
-          AND (principal.kind = 'public'
-               OR (principal.kind = 'user' AND source.source = 'github'
-                   AND principal.external_id = reader.github_user_id::text)
-               OR (principal.kind = 'user' AND source.source = 'google_drive'
-                   AND principal.external_id = reader.google_email))
-    )
-"""
 
 
 class DriveAccount(NamedTuple):
@@ -366,72 +348,37 @@ def search_chunks(
     connection: Connection,
     organization_id: UUID,
     user_id: UUID,
-    query: str,
     vector: list[float],
     k: int,
 ) -> list[tuple[UUID, UUID, str, str, str, float]]:
     return connection.execute(
-        f"""
-        WITH terms AS (
-            SELECT replace(
-                plainto_tsquery('spanish', %(query)s)::text, ' & ', ' | '
-            )::tsquery AS query
-        ),
-        semantic AS (
-            SELECT id, row_number() OVER (ORDER BY distance, id) AS rank
-            FROM (
-                SELECT chunk.id,
-                       chunk.embedding <=> %(vector)s::vector AS distance
-                FROM chunks AS chunk
-                WHERE chunk.organization_id = %(organization_id)s
-                  AND {READABLE_CHUNK}
-                ORDER BY chunk.embedding <=> %(vector)s::vector
-                LIMIT %(candidates)s
-            ) AS semantic_candidates
-        ),
-        lexical AS (
-            SELECT id, row_number() OVER (ORDER BY rank_score DESC, id) AS rank
-            FROM (
-                SELECT chunk.id,
-                       ts_rank_cd(
-                           chunk.search_vector,
-                           terms.query
-                       ) AS rank_score
-                FROM chunks AS chunk, terms
-                WHERE chunk.organization_id = %(organization_id)s
-                  AND chunk.search_vector @@ terms.query
-                  AND {READABLE_CHUNK}
-                ORDER BY rank_score DESC
-                LIMIT %(candidates)s
-            ) AS lexical_candidates
-        ),
-        fused AS (
-            SELECT id, sum(weight / (%(rrf_k)s + rank)) AS score
-            FROM (
-                SELECT id, rank, 1.0::double precision AS weight FROM semantic
-                UNION ALL
-                SELECT id, rank, %(lexical_weight)s::double precision FROM lexical
-            ) AS candidates
-            GROUP BY id
-            ORDER BY score DESC, id
-            LIMIT %(k)s
-        )
+        """
         SELECT chunk.id, document.id, document.title, document.url, chunk.content,
-               fused.score
-        FROM fused
-        JOIN chunks AS chunk ON chunk.id = fused.id
+               chunk.embedding <=> %(vector)s::vector
+        FROM chunks AS chunk
         JOIN documents AS document ON document.id = chunk.document_id
-        ORDER BY fused.score DESC, chunk.id
+        WHERE chunk.organization_id = %(organization_id)s
+          AND EXISTS (
+            SELECT 1
+            FROM document_access AS access
+            JOIN principals AS principal ON principal.id = access.principal_id
+            JOIN connections AS source ON source.id = principal.connection_id
+            JOIN users AS reader ON reader.id = %(user_id)s
+            WHERE access.document_id = chunk.document_id
+              AND (principal.kind = 'public'
+                   OR (principal.kind = 'user' AND source.source = 'github'
+                       AND principal.external_id = reader.github_user_id::text)
+                   OR (principal.kind = 'user' AND source.source = 'google_drive'
+                       AND principal.external_id = reader.google_email))
+          )
+        ORDER BY chunk.embedding <=> %(vector)s::vector
+        LIMIT %(k)s
         """,
         {
             "organization_id": organization_id,
             "user_id": user_id,
-            "query": query,
             "vector": f"[{','.join(map(str, vector))}]",
             "k": k,
-            "rrf_k": RRF_K,
-            "candidates": CANDIDATES,
-            "lexical_weight": LEXICAL_WEIGHT,
         },
     ).fetchall()
 
