@@ -44,13 +44,17 @@ class Channel(NamedTuple):
     expires_at: datetime
 
 
-def authorize_url(state: str) -> str:
+def authorize_url(
+    state: str,
+    redirect_uri: str = GOOGLE_REDIRECT_URI,
+    scope: str = f"openid email {DRIVE_SCOPE}",
+) -> str:
     return f"{AUTHORIZE_URL}?" + urlencode(
         {
             "client_id": GOOGLE_CLIENT_ID,
-            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": f"openid email {DRIVE_SCOPE}",
+            "scope": scope,
             "access_type": "offline",
             "prompt": "select_account consent",
             "include_granted_scopes": "true",
@@ -59,17 +63,21 @@ def authorize_url(state: str) -> str:
     )
 
 
-def exchange_code(code: str) -> GoogleAccount:
-    grant = httpx.post(
+def grant_code(code: str, redirect_uri: str = GOOGLE_REDIRECT_URI) -> dict[str, Any]:
+    return httpx.post(
         TOKEN_URL,
         data={
             "code": code,
             "client_id": GOOGLE_CLIENT_ID,
             "client_secret": GOOGLE_CLIENT_SECRET,
-            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
         },
     ).json()
+
+
+def exchange_code(code: str) -> GoogleAccount:
+    grant = grant_code(code)
     if "refresh_token" not in grant:
         raise AccessDenied("google_rejected_code")
     if DRIVE_SCOPE not in grant.get("scope", "").split():
@@ -100,10 +108,14 @@ def drive_client(refresh_token: str) -> httpx.Client:
         .raise_for_status()
         .json()
     )
+    return drive_session(grant["access_token"])
+
+
+def drive_session(access_token: str) -> httpx.Client:
     return httpx.Client(
         base_url=DRIVE_URL,
+        headers={"Authorization": f"Bearer {access_token}"},
         timeout=TIMEOUT_SECONDS,
-        headers={"Authorization": f"Bearer {grant['access_token']}"},
     )
 
 

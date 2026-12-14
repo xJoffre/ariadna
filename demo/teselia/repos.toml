@@ -1,0 +1,19 @@
+[turnos]
+description = "Aplicación Turnos: código y documentación técnica"
+private = true
+teams = ["plataforma"]
+
+[infraestructura]
+description = "Terraform y runbooks de Plataforma"
+private = true
+teams = ["plataforma"]
+
+[soporte]
+description = "Base de conocimiento de soporte y escalados a ingeniería"
+private = true
+teams = ["clinicas", "plataforma"]
+
+[handbook]
+description = "Handbook de Teselia"
+private = false
+teams = []
