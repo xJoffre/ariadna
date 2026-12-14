@@ -21,6 +21,48 @@ def link_google_email(connection: Connection, user_id: UUID, google_email: str) 
         raise AccessDenied("google_account_in_use") from error
 
 
+def ensure_github_user(
+    connection: Connection, github_user_id: int, login: str, name: str
+) -> UUID:
+    connection.execute(
+        "INSERT INTO users (email, name, github_user_id) VALUES (%s, %s, %s)"
+        " ON CONFLICT (github_user_id) DO NOTHING",
+        (
+            f"{github_user_id}+{login.lower()}@users.noreply.github.com",
+            name,
+            github_user_id,
+        ),
+    )
+    return connection.execute(
+        "SELECT id FROM users WHERE github_user_id = %s", (github_user_id,)
+    ).fetchone()[0]
+
+
+def owned_organization(
+    connection: Connection, name: str, owner_id: UUID
+) -> UUID | None:
+    row = connection.execute(
+        """
+        SELECT o.id FROM organizations o
+        JOIN memberships m ON m.organization_id = o.id
+        WHERE o.name = %s AND m.user_id = %s AND m.role = 'owner'
+        ORDER BY o.created_at LIMIT 1
+        """,
+        (name, owner_id),
+    ).fetchone()
+    return None if row is None else row[0]
+
+
+def add_member(
+    connection: Connection, organization_id: UUID, user_id: UUID, role: str
+) -> None:
+    connection.execute(
+        "INSERT INTO memberships (organization_id, user_id, role) VALUES (%s, %s, %s)"
+        " ON CONFLICT (organization_id, user_id) DO NOTHING",
+        (organization_id, user_id, role),
+    )
+
+
 class PostgresAccountStore:
     def __init__(self, connection: Connection) -> None:
         self.connection = connection

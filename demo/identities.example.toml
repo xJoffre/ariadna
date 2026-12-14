@@ -1,0 +1,21 @@
+github_organization = "teselia-demo"
+google_owner = "empresa@gmail.com"
+ariadna_organization = "Teselia"
+
+[teams.plataforma]
+google_group = "teselia-plataforma@googlegroups.com"
+
+[teams.clinicas]
+google_group = "teselia-clinicas@googlegroups.com"
+
+[people.pablo]
+github = "login-de-plataforma"
+google = "persona-plataforma@gmail.com"
+team = "plataforma"
+role = "owner"
+
+[people.clara]
+github = "login-de-clinicas"
+google = "persona-clinicas@gmail.com"
+team = "clinicas"
+role = "member"

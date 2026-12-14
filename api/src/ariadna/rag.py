@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from ariadna.config import DEMO_DIR
+from ariadna.demo import CORPUS, read_markdown
 from ariadna.llm import complete, embed
 from ariadna.retrieval import Chunk, chunk_text, rank
 
@@ -19,8 +20,8 @@ Si los documentos no contienen la respuesta, di que no lo sabes y no cites nada.
 def build_index(folder: Path) -> list[Chunk]:
     pieces = [
         (path.name, piece)
-        for path in sorted(folder.glob("*.md"))
-        for piece in chunk_text(path.read_text(encoding="utf-8"))
+        for path in sorted(folder.rglob("*.md"))
+        for piece in chunk_text(read_markdown(path)[1])
     ]
     vectors = embed([text for _, text in pieces])
     return [
@@ -59,7 +60,7 @@ def check(index: list[Chunk]) -> bool:
 if __name__ == "__main__":
     if not sys.argv[1:]:
         sys.exit('Uso: python -m ariadna.rag "pregunta" | --check')
-    index = build_index(DEMO_DIR / "docs")
+    index = build_index(CORPUS)
     if sys.argv[1:] == ["--check"]:
         sys.exit(0 if check(index) else 1)
     print(answer(" ".join(sys.argv[1:]), index))
