@@ -44,7 +44,7 @@ Teselia actúa como encargada del tratamiento de los datos de pacientes. Los dat
 
 ## Cláusula 7. Fin del contrato
 
-Tras la terminación, el Cliente puede exportar sus datos en CSV durante 30 días. Pasado ese plazo, Teselia los borra en un máximo de 60 días, salvo obligación legal de conservarlos.
+Tras la terminación, el Cliente puede exportar sus datos en CSV durante 90 días. Pasado ese plazo, Teselia los borra de forma definitiva, salvo obligación legal de conservarlos.
 
 ## Cláusula 8. Ley y jurisdicción
 

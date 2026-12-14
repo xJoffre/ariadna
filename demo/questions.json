@@ -1,7 +1,948 @@
 [
-  {"question": "¿Cuántos días de vacaciones tengo al año?", "source": "vacaciones.md"},
-  {"question": "¿Qué me pagan por hacer una semana de guardia?", "source": "guardias.md"},
-  {"question": "¿Puedo subir un cambio a producción un viernes por la tarde?", "source": "despliegues.md"},
-  {"question": "¿Cuánto cuesta Turnos para una clínica con 6 profesionales?", "source": "precios.md"},
-  {"question": "¿Cuánto tiempo hay para escribir el informe después de una caída grave?", "source": "incidentes.md"}
+  {
+    "id": "plat-01",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "En el procedimiento de break glass de la cuenta de producción de AWS, ¿quiénes pueden abrir cada una de las dos partes de la contraseña?",
+    "expected": [
+      "github/infraestructura/runbooks/acceso-emergencia.md"
+    ],
+    "answer": "La contraseña del usuario `emergencia-plataforma` está partida en dos bóvedas: la A la pueden abrir Marta Ruiz y Lucía Ferrer, y la B Nuria Gil y Pablo Herrero. Nadie puede entrar solo: hacen falta dos personas, una por cada bóveda."
+  },
+  {
+    "id": "plat-02",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Estoy buscando un domingo de marzo para hacer una ventana de mantenimiento. ¿Hay fechas que debamos evitar?",
+    "expected": [
+      "github/infraestructura/runbooks/mantenimiento-programado.md"
+    ],
+    "answer": "Sí: no se programa ningún mantenimiento el domingo anterior a un festivo nacional ni durante la semana de Fallas, porque muchas clínicas de Valencia cambian sus horarios y el lunes siguiente es más intenso de lo normal."
+  },
+  {
+    "id": "plat-03",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Por qué entre semana, antes de que abran las clínicas, aparecen más tareas web en marcha aunque no haya tráfico todavía?",
+    "expected": [
+      "github/infraestructura/runbooks/escalar-ecs.md"
+    ],
+    "answer": "Por el escalado programado: de lunes a viernes a las 7:30 (hora de Madrid) el mínimo de `turnos-prod-web` sube a 8 tareas y a las 21:00 vuelve a 4. Las clínicas abren a las 8:00 y el autoescalado tarda unos 5 minutos en reaccionar a una subida brusca."
+  },
+  {
+    "id": "plat-04",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Vamos a cambiar hacia dónde apunta un nombre de DNS de producción. ¿Qué tengo que hacer antes con el TTL?",
+    "expected": [
+      "github/infraestructura/runbooks/dns-route53.md"
+    ],
+    "answer": "Bajar el TTL de ese nombre a 60 segundos (por defecto es de 300) al menos 24 horas antes. Después se hace el cambio, se comprueba y al día siguiente se vuelve a subir el TTL."
+  },
+  {
+    "id": "plat-05",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Hay una tarea de recordatorios que falla y se reintenta sin parar, y está atascando la cola. ¿Qué hago con ella?",
+    "expected": [
+      "github/infraestructura/runbooks/celery-cola-atascada.md"
+    ],
+    "answer": "Localizarla en los logs y apartarla a la cola `recordatorios_cuarentena` con `scripts/mover-cola.py --tarea <nombre>`, y después avisar a Elena Roca para decidir qué hacer con esos recordatorios. La cola de recordatorios no se purga nunca."
+  },
+  {
+    "id": "plat-06",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Quiero una base de datos solo para mí para ensayar una migración pesada. ¿Cómo la pido y cuánto tiempo me la dejan?",
+    "expected": [
+      "github/turnos/docs/entorno-staging.md"
+    ],
+    "answer": "Se pide con un issue en el repo turnos usando la plantilla «Base de prueba»; Plataforma restaura la última instantánea anonimizada en una instancia `staging-<usuario>` y deja la cadena de conexión en 1Password. Dura 5 días laborables, se puede prorrogar una vez y como máximo puede haber 3 a la vez en todo el equipo."
+  },
+  {
+    "id": "plat-07",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Cuando sale una versión nueva de la app de pacientes, ¿cómo se va abriendo en Android y en qué caso se frena?",
+    "expected": [
+      "github/turnos/docs/app-movil.md"
+    ],
+    "answer": "En Google Play se publica al 20 % el primer día, al 50 % el segundo y al 100 % el tercero, siempre que la tasa de cierres inesperados no pase del 0,5 %. Si la pasa, se detiene el despliegue desde la consola y se avisa en #producto."
+  },
+  {
+    "id": "plat-08",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Si una migración no consigue bloquear la tabla que tiene que modificar, ¿cuánto espera y qué pasa después?",
+    "expected": [
+      "github/turnos/docs/migraciones-sin-parada.md"
+    ],
+    "answer": "Las migraciones corren con `lock_timeout = '3s'`: si no consiguen el bloqueo en 3 segundos, fallan y se reintentan, en lugar de dejar una cola de consultas esperando detrás."
+  },
+  {
+    "id": "plat-09",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Tengo un test que falla de vez en cuando sin motivo aparente. ¿Puedo apartarlo del CI y por cuánto tiempo?",
+    "expected": [
+      "github/turnos/docs/estrategia-tests.md"
+    ],
+    "answer": "Se marca con `@pytest.mark.quarantine` y se abre un issue con la etiqueta deuda-tecnica. Hay 10 días laborables para arreglarlo o borrarlo, porque en cuarentena no cuenta para el CI."
+  },
+  {
+    "id": "plat-10",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Por qué no encolamos cada recordatorio en Celery con un countdown para que salga justo a su hora?",
+    "expected": [
+      "github/turnos/docs/adr/0002-celery-redis-tareas-segundo-plano.md"
+    ],
+    "answer": "Porque Redis tiene un `visibility_timeout` de una hora y volvería a entregar antes de tiempo cualquier tarea con `eta` o `countdown` de más de una hora. Por eso los recordatorios no se programan por adelantado: beat busca cada pocos minutos los que tocan."
+  },
+  {
+    "id": "plat-11",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Si a Portugal solo se están mandando unos pocos SMS, ¿puede saltar igualmente la conmutación automática a Altavoz? ¿Y de madrugada?",
+    "expected": [
+      "github/turnos/docs/adr/0003-conmutacion-automatica-sms.md"
+    ],
+    "answer": "No. La regla solo se evalúa si hay al menos 50 envíos del país en la ventana de 10 minutos, y entre las 22:00 y las 8:00 tampoco se evalúa porque no salen SMS."
+  },
+  {
+    "id": "plat-12",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Si un recordatorio se queda reservado y no sabemos si llegó a salir, ¿el sistema lo vuelve a enviar?",
+    "expected": [
+      "github/turnos/docs/adr/0004-idempotencia-envios-recordatorios.md"
+    ],
+    "answer": "No. Si la fila de `reminder_sends` sigue en `reserved` 15 minutos después, pasa a `unknown` y la tarea nocturna `reconcile_reminder_sends` la cruza con el informe de envíos del proveedor. Se prefiere perder un recordatorio a mandarlo dos veces."
+  },
+  {
+    "id": "plat-13",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué instantáneas manuales de RDS se salvaron de la limpieza y qué hay que hacer ahora cuando se crea una?",
+    "expected": [
+      "issues/infraestructura/snapshots-manuales-rds.md"
+    ],
+    "answer": "Se borraron 58 y se conservaron 6: la previa a la actualización de PostgreSQL 15 a 16 y cinco que Pablo pidió mantener hasta junio de 2027. Ahora toda instantánea manual debe llevar la etiqueta `conservar-hasta` con una fecha, y una limpieza semanal borra las vencidas."
+  },
+  {
+    "id": "plat-14",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Por qué no podemos cambiar la clave de Mensajia como hacemos con el resto de secretos?",
+    "expected": [
+      "issues/infraestructura/rotar-clave-mensajia.md"
+    ],
+    "answer": "Porque Mensajia solo admite una clave activa por cuenta: al generar la nueva, la antigua deja de funcionar y los SMS fallarían hasta desplegar el secreto nuevo. El plan es forzar antes Altavoz SMS en España y Portugal, y se ha pedido a Mensajia (petición MSJ-48213) que permita dos claves simultáneas."
+  },
+  {
+    "id": "plat-15",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Por qué a los pacientes les llegaba un recibo con el importe completo cuando la clínica solo les devolvía una parte?",
+    "expected": [
+      "issues/turnos/devolucion-parcial-recibo-importe-total.md"
+    ],
+    "answer": "Porque el recibo se generaba al procesar `charge.refunded` y la plantilla usaba `charge.amount`, el importe original del cobro. Ahora usa el importe del objeto de la devolución, buscado por el identificador guardado al crearla; el arreglo se desplegó el 19 de noviembre."
+  },
+  {
+    "id": "plat-16",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Red Fisio Levante recibe errores 429 los lunes por la mañana al sincronizar sus sedes. ¿A cuánto queremos subir el límite de la API para su plan?",
+    "expected": [
+      "issues/turnos/limite-api-plan-red.md"
+    ],
+    "answer": "La propuesta es que el plan Red pase a 1.200 peticiones por minuto, mientras Básico y Clínica siguen en 300. Antes de subirlo hay que medir con Pablo Herrero cuánta carga añade a la base principal."
+  },
+  {
+    "id": "plat-17",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Una vez particionada appointment_events, ¿qué se encargará de crear las particiones de los meses siguientes y con cuánto margen?",
+    "expected": [
+      "issues/turnos/particionar-appointment-events.md"
+    ],
+    "answer": "Una tarea de beat, `create_event_partitions`, que creará las particiones mensuales con 3 meses de adelanto."
+  },
+  {
+    "id": "plat-18",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "Después del incidente de marzo en que la aplicación se conectó a PostgreSQL saltándose PgBouncer, ¿qué control se añadió al CI y qué es lo primero que debe mirar la guardia si vuelven a agotarse las conexiones?",
+    "expected": [
+      "issues/turnos/ci-database-url-pgbouncer.md",
+      "github/infraestructura/runbooks/pgbouncer-conexiones.md"
+    ],
+    "answer": "Se añadió el script `deploy/check_db_urls.py`, que corre en el job `deploy-lint` y falla si el `DATABASE_URL` de web, worker o beat no apunta a PgBouncer. Si se agotan las conexiones, lo primero es revisar `DATABASE_URL` en la definición de tarea en ejecución: si no contiene `pgbouncer.prod.internal`, esa es la causa."
+  },
+  {
+    "id": "plat-19",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "¿Con qué arreglo provisional se consiguió en diciembre que las consultas de ocupación dejaran de ir a la base principal, y a partir de qué retraso de la réplica hay que pausar los informes?",
+    "expected": [
+      "issues/turnos/ocupacion-consultas-base-principal.md",
+      "github/infraestructura/runbooks/replica-retraso.md"
+    ],
+    "answer": "El 2 de diciembre a las 12:30 se desplegó un cambio para que el servicio de ocupación usara explícitamente `using(\"replica\")`. Si el retraso de la réplica pasa de 15 minutos, se activa el switch `informes_pausados`; los informes no se mandan a la principal."
+  },
+  {
+    "id": "plat-20",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "En la escalada de PagerDuty que falló en octubre, ¿cuántas personas no tenían configurada la llamada y qué avisos son obligatorios ahora en el perfil para las alertas p1 y p2?",
+    "expected": [
+      "issues/infraestructura/escalada-pagerduty-18-octubre.md",
+      "github/infraestructura/runbooks/pagerduty.md"
+    ],
+    "answer": "Al revisar las reglas de las 8 personas de la rotación y de Marta, cuatro no tenían llamada configurada. Ahora el mínimo para p1 y p2 es notificación push al instante, SMS al minuto y llamada a los 3 minutos, con el número de PagerDuty entre los contactos que se saltan el modo No molestar."
+  },
+  {
+    "id": "pdrv-01",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Cuando nos quedamos sin conexiones a Postgres en marzo, ¿por qué no se deshizo el despliegue que lo había provocado?",
+    "expected": [
+      "drive/plataforma/postmortem-inc-2026-03.md"
+    ],
+    "answer": "Porque ese despliegue incluía una migración, así que a las 10:44 se descartó el rollback y se decidió corregir solo la variable DATABASE_URL para que volviera a apuntar a PgBouncer. Con la nueva definición de tarea los errores bajaron del 1 % a las 11:01."
+  },
+  {
+    "id": "pdrv-02",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Después del lío de los recordatorios repetidos de septiembre, ¿en qué franja puede AWS hacer ahora sus mantenimientos automáticos sobre Redis?",
+    "expected": [
+      "drive/plataforma/postmortem-inc-2026-09.md"
+    ],
+    "answer": "Los domingos de 4:00 a 5:00. Hugo Camps movió la ventana de mantenimiento de ElastiCache el 25 de septiembre de 2026, porque seguía en el valor que puso AWS al crear el clúster, en plena tarde de un día laborable."
+  },
+  {
+    "id": "pdrv-03",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Cuánto nos habría costado AWS al mes en 2027 si no hubiéramos metido las medidas de ahorro, y cuánto se ahorra con ellas?",
+    "expected": [
+      "drive/plataforma/presupuesto-aws-2027.md"
+    ],
+    "answer": "Sin las medidas, la previsión salía en 20.100 € al mes. Las cinco medidas de ahorro suman 1.700 €/mes y dejan el presupuesto en 18.400 € al mes (220.800 € al año)."
+  },
+  {
+    "id": "pdrv-04",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Si Pulsar SMS era el proveedor más barato, ¿por qué no nos lo quedamos?",
+    "expected": [
+      "drive/plataforma/evaluacion-proveedores-sms-2026.md"
+    ],
+    "answer": "Porque entrega por debajo del 96 % tanto en España como en Portugal, no permite remitente alfanumérico en Portugal (los pacientes verían un número desconocido) y no garantiza que los datos se traten dentro de la Unión Europea. Se descartó aunque costaría unos 3.500 € menos al mes."
+  },
+  {
+    "id": "pdrv-05",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Corremos el riesgo de quedarnos sin espacio en la base de datos principal a lo largo de 2027?",
+    "expected": [
+      "drive/plataforma/plan-capacidad-2027.md"
+    ],
+    "answer": "No: el volumen de la principal es de 1 TB y se prevé que pase de los 420 GB actuales a unos 610 GB en diciembre de 2027, creciendo unos 16 GB al mes, así que el espacio alcanza para todo el año."
+  },
+  {
+    "id": "pdrv-06",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué ha frenado el paso de las tareas de Fargate a procesadores ARM y para cuándo queda?",
+    "expected": [
+      "drive/plataforma/acta-plataforma-2026-11-12.md"
+    ],
+    "answer": "El importador de Gesden depende de un binario que solo existe para x86 y sin él no se pueden mover las tareas web. En la reunión del 12 de noviembre se aplazó Graviton al segundo trimestre de 2027."
+  },
+  {
+    "id": "pdrv-07",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Hugo tiene la mudanza a finales de enero en mitad de su semana de guardia, ¿quién se queda con esos días?",
+    "expected": [
+      "drive/plataforma/calendario-guardias-2027-t1.md"
+    ],
+    "answer": "Nuria Gil le cubre el jueves 28 y el viernes 29 de enero completos, de 9:00 a 9:00, dentro de la guardia de Hugo del 25 de enero al 1 de febrero. A cambio, Hugo le devolverá dos días cuando ella se lo pida."
+  },
+  {
+    "id": "pdrv-08",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Quién decidió que el bucket de las copias de seguridad puede seguir sin bloqueo de objetos de momento?",
+    "expected": [
+      "drive/plataforma/revision-seguridad-2026.md"
+    ],
+    "answer": "Lucía Ferrer aceptó ese riesgo hasta la revisión de seguridad de 2027. Es el hallazgo 10 de la revisión de 2026, de severidad baja, y el único con el riesgo aceptado."
+  },
+  {
+    "id": "pdrv-09",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué simulacros de averías quiere hacer el equipo en 2027 y con cuál empezamos?",
+    "expected": [
+      "drive/plataforma/retro-plataforma-2026.md"
+    ],
+    "answer": "Un día de juego por trimestre: provocar un fallo en staging y resolverlo como si fuera real. El primero será una caída de Redis en febrero."
+  },
+  {
+    "id": "pdrv-10",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué me prometió Marta a cambio de los objetivos que pactamos para 2027?",
+    "expected": [
+      "drive/personal/objetivos-2027-pablo-herrero.md"
+    ],
+    "answer": "Media jornada a la semana sin tareas de soporte durante el primer trimestre para trabajar en los SLO, prioridad en el presupuesto de formación del equipo para el examen y un curso preparatorio, y una sesión de seguimiento de 30 minutos al mes aparte de la reunión individual habitual."
+  },
+  {
+    "id": "pdrv-11",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "En la retro salió que casi ninguna alerta de PagerDuty servía para algo: ¿de qué porcentaje partimos en 2026 y hasta dónde me toca bajarlo según mis objetivos?",
+    "expected": [
+      "drive/plataforma/retro-plataforma-2026.md",
+      "drive/personal/objetivos-2027-pablo-herrero.md"
+    ],
+    "answer": "En 2026 hubo 1.312 alertas en PagerDuty y en el 58 % no había nada que hacer. El objetivo 2 de Pablo para 2027 (peso 25 %) es bajar las alertas que no requieren acción por debajo del 25 % del total al cierre del tercer trimestre, sin perder ninguna alerta de un incidente real."
+  },
+  {
+    "id": "pdrv-12",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "Si en julio decidimos poner otra réplica para los informes de varias sedes, ¿está cubierta en lo que tenemos presupuestado para RDS en 2027?",
+    "expected": [
+      "drive/plataforma/plan-capacidad-2027.md",
+      "drive/plataforma/presupuesto-aws-2027.md"
+    ],
+    "answer": "No. El plan de capacidad dice que esa segunda réplica se evaluará en julio y no está en el presupuesto de 2027; el presupuesto de AWS dedica 4.900 € al mes a RDS PostgreSQL 16, que cubre solo la principal Multi-AZ y una réplica con instancias reservadas."
+  },
+  {
+    "id": "clin-01",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Le hemos cobrado por error dos veces la cuota a una clínica, 180 € en total. ¿Puedo devolvérselo yo directamente desde Stripe?",
+    "expected": [
+      "github/soporte/articulos/cancelaciones-y-devoluciones.md"
+    ],
+    "answer": "No sin aprobación: N2 solo puede devolver directamente hasta 150 € por cliente y mes. Por encima de esa cantidad la devolución la tiene que aprobar Carla Benítez antes de hacerla."
+  },
+  {
+    "id": "clin-02",
+    "persona": "clara",
+    "kind": "single",
+    "question": "El único administrador de una clínica ha perdido el móvil y los códigos de recuperación de la verificación en dos pasos. ¿Qué le tenemos que pedir para restablecérsela?",
+    "expected": [
+      "github/soporte/articulos/verificacion-en-dos-pasos-y-recuperacion.md"
+    ],
+    "answer": "La petición tiene que llegar desde el correo de la cuenta y la persona debe darnos los últimos 4 dígitos de la tarjeta con la que paga Turnos y el importe exacto de la última factura. Nunca se restablece por teléfono, ni siquiera en el teléfono 24 horas del plan Red."
+  },
+  {
+    "id": "clin-03",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una clínica se queja de que sus recordatorios por SMS son cortos pero le facturamos el doble de mensajes. ¿Qué es lo primero que hay que mirar?",
+    "expected": [
+      "github/soporte/articulos/configurar-recordatorios.md"
+    ],
+    "answer": "Las tildes de la plantilla: la á, la í, la ó y la ú no están en el alfabeto estándar de los SMS, así que una sola obliga a enviar en Unicode y el límite baja de 160 a 70 caracteres. Al pasarse, el mensaje sale como dos SMS y se cobra doble."
+  },
+  {
+    "id": "clin-04",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Si abro un escalado porque una clínica no puede trabajar, ¿cuánto tarda Producto en mirarlo?",
+    "expected": [
+      "github/soporte/README.md"
+    ],
+    "answer": "Con la etiqueta bloqueante, Producto lo mira en menos de 2 horas laborables, sin esperar al triaje diario de las 9:30. Además hay que avisar en #incidentes."
+  },
+  {
+    "id": "clin-05",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Estoy de guardia con el teléfono de urgencias del plan Red y se me ha escapado una llamada. ¿Cuánto margen tengo para devolverla?",
+    "expected": [
+      "github/soporte/articulos/telefono-24-horas-plan-red.md"
+    ],
+    "answer": "Las llamadas perdidas van a un buzón de voz que avisa por PagerDuty, y hay que devolver la llamada en 20 minutos como máximo."
+  },
+  {
+    "id": "clin-06",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una clínica que viene de Clinic Cloud quiere saber si al migrar también se traen sus citas, no solo los pacientes.",
+    "expected": [
+      "github/soporte/articulos/importar-pacientes.md"
+    ],
+    "answer": "Sí, si además del listado de pacientes adjunta la exportación de agenda: se importan las citas de los próximos 6 meses. Las citas pasadas no se traen."
+  },
+  {
+    "id": "clin-07",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una cadena del plan Red con varias sedes cree que los SMS incluidos en el plan se cuentan por cada sede. ¿Es así?",
+    "expected": [
+      "issues/soporte/cupo-sms-plan-red-por-sede.md"
+    ],
+    "answer": "No: Elena Roca confirmó que el cupo de 2.000 SMS es por cuenta, tenga las sedes que tenga. Desde el 7 de diciembre hay un contador en Ajustes > Facturación con los SMS consumidos en el mes y los que quedan del cupo."
+  },
+  {
+    "id": "clin-08",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Por qué los usuarios de la sede de Elche de Red Fisio Levante volvían a la pantalla de inicio al entrar con Google, y cómo se resolvió?",
+    "expected": [
+      "issues/soporte/sso-google-bucle-red-fisio-levante.md"
+    ],
+    "answer": "Su correo era de un dominio secundario de su Google Workspace que no estaba añadido en Turnos, y Turnos rechazaba el acceso sin explicarlo. La clínica añadió el dominio con su registro TXT el 15 de octubre y ahora, si falta un dominio, se muestra «Dominio no autorizado para esta clínica»."
+  },
+  {
+    "id": "clin-09",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Desde el cambio de hora de octubre, una clínica ve en Outlook las citas una hora antes de lo que pone en Turnos. ¿Está arreglado y qué tiene que hacer?",
+    "expected": [
+      "issues/soporte/outlook-hora-desfasada-cambio-horario.md"
+    ],
+    "answer": "Sí: pasaba solo en Outlook de escritorio para Windows porque el enlace ICS no incluía el bloque VTIMEZONE, y desde la versión del 4 de noviembre ya lo incluye. La clínica tiene que esperar a que Outlook vuelva a leer el enlace o, si no quiere esperar, regenerarlo y suscribirse de nuevo."
+  },
+  {
+    "id": "clin-10",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Fisioterapia Benimaclet pidió que no le cobráramos los recordatorios que sus pacientes recibieron repetidos en septiembre. ¿Qué se le dio al final?",
+    "expected": [
+      "issues/soporte/recordatorios-duplicados-fisioterapia-benimaclet.md"
+    ],
+    "answer": "Se le abonaron los 14 SMS duplicados, 0,84 €, en la factura de octubre. El fallo formaba parte de INC-2026-09, un reintento de Celery sin idempotencia."
+  },
+  {
+    "id": "clin-11",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una clínica nos pide un 25 % de descuento comercial. ¿Quién tiene que darle el visto bueno y cuánto suele tardar?",
+    "expected": [
+      "drive/clinicas/politica-de-descuentos.md"
+    ],
+    "answer": "Por encima del 20 % lo aprueba Andrés Molina. Carla Benítez lo lleva a su despacho semanal de los jueves, así que hay que contar con una semana."
+  },
+  {
+    "id": "clin-12",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Cuánto tiempo suelen llevar con nosotros las clínicas que acaban dándose de baja?",
+    "expected": [
+      "drive/clinicas/informe-de-bajas-2026.md"
+    ],
+    "answer": "La mediana de antigüedad de las clínicas que se van es de 14 meses: casi todas se marchan en su segundo año."
+  },
+  {
+    "id": "clin-13",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Qué pasa con Fisioterapia Ebro si después de volver a formarles no remonta el uso de Turnos?",
+    "expected": [
+      "drive/clinicas/cuentas-en-riesgo-diciembre-2026.md"
+    ],
+    "answer": "Se revisa el uso a los 30 días y, si no ha recuperado el 80 % del nivel de agosto, Carla les llama."
+  },
+  {
+    "id": "clin-14",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Cuánto se tarda de media en cerrar una venta del plan Red desde que la oportunidad está calificada?",
+    "expected": [
+      "drive/clinicas/playbook-de-ventas.md"
+    ],
+    "answer": "71 días de media con datos de 2026, frente a 24 en el plan Clínica. El ciclo se alarga por las reuniones con cada sede."
+  },
+  {
+    "id": "clin-15",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Si una clínica del plan Red no quiere renovar, ¿con cuánta antelación nos lo tiene que comunicar?",
+    "expected": [
+      "drive/clinicas/contrato-marco-plan-red.md"
+    ],
+    "answer": "Por escrito y con al menos 60 días de antelación al vencimiento. Si no lo hace, el contrato se prorroga automáticamente por otros 12 meses."
+  },
+  {
+    "id": "clin-16",
+    "persona": "clara",
+    "kind": "single",
+    "question": "En la última encuesta de satisfacción, ¿qué especialidad nos puntuó peor y a qué se debe?",
+    "expected": [
+      "drive/clinicas/encuesta-nps-2026-t3.md"
+    ],
+    "answer": "La odontología, con un NPS de 31 frente a 47 de fisioterapia y 42 de psicología. Queda muy por debajo porque concentra las quejas por la app móvil."
+  },
+  {
+    "id": "clin-17",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Qué haremos con el plan de Portugal si a mitad de 2027 no estamos creciendo como esperábamos?",
+    "expected": [
+      "drive/clinicas/plan-expansion-portugal-2027.md"
+    ],
+    "answer": "El plan se revisa a final de junio: si no se ha llegado a 45 clínicas en Portugal, se recortan las campañas y se refuerzan las visitas."
+  },
+  {
+    "id": "clin-18",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Si un comercial cierra una venta con un 15 % de descuento, ¿cobra la comisión entera?",
+    "expected": [
+      "drive/clinicas/comisiones-de-ventas-2027.md"
+    ],
+    "answer": "No: cuando la venta lleva un descuento comercial de más del 10 %, la comisión de esa venta se calcula al 75 %."
+  },
+  {
+    "id": "clin-19",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Si al acabar el primer mes de implantación de una clínica del plan Red todavía hay una sede sin arrancar, ¿qué se hace?",
+    "expected": [
+      "drive/clinicas/checklist-onboarding-plan-red.md"
+    ],
+    "answer": "Se avisa a Carla y se añaden dos semanas al onboarding, nunca más."
+  },
+  {
+    "id": "clin-20",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Quién me va a hacer de mentor técnico en 2027 y cuándo nos veremos?",
+    "expected": [
+      "drive/personal/plan-de-desarrollo-clara-vidal.md"
+    ],
+    "answer": "Javier Ortega, en sesiones el primer jueves de cada mes, a las que se dedican las 4 horas mensuales de aprendizaje."
+  },
+  {
+    "id": "clin-21",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "¿Quién tiene que aprobar el descuento de fidelidad de la opción a dos años que le hemos propuesto a Clínica Dental Sonrisa?",
+    "expected": [
+      "drive/clinicas/propuesta-renovacion-clinica-dental-sonrisa.md",
+      "drive/clinicas/politica-de-descuentos.md"
+    ],
+    "answer": "La opción A de la propuesta lleva un descuento de fidelidad del 15 %. Según la política de descuentos, los descuentos de más del 10 % y hasta el 20 % los aprueba Carla Benítez."
+  },
+  {
+    "id": "clin-22",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "Si un mes la disponibilidad de Turnos se queda en el 99,3 %, ¿qué crédito sobre la cuota le corresponde a Red Fisio Levante?",
+    "expected": [
+      "drive/clinicas/contrato-marco-plan-red.md",
+      "drive/clinicas/condiciones-especiales-red-fisio-levante.md"
+    ],
+    "answer": "Un 20 %: el contrato marco da un 10 % de crédito con una disponibilidad entre el 99,0 % y el 99,5 %, y el anexo de Red Fisio Levante duplica esos créditos, con un tope del 40 % de la cuota mensual."
+  },
+  {
+    "id": "clin-23",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "Psicología Marítim se queja de que a sus pacientes no les llegan los SMS. ¿Con qué operadora falla y qué compensación le vamos a dar?",
+    "expected": [
+      "issues/soporte/sms-digi-psicologia-maritim.md",
+      "drive/clinicas/cuentas-en-riesgo-diciembre-2026.md"
+    ],
+    "answer": "Falla con los móviles de Digi: desde el 2 de diciembre, 38 de sus 212 recordatorios se han quedado sin confirmar, todos a números de Digi. Como gesto comercial se le abonarán 300 SMS en la factura de enero."
+  },
+  {
+    "id": "clin-24",
+    "persona": "clara",
+    "kind": "outdated",
+    "question": "¿Cuánto cuesta al mes el plan Red?",
+    "expected": [
+      "drive/clinicas/precios.md"
+    ],
+    "outdated": [
+      "drive/clinicas/tarifas-2025-obsoleto.md"
+    ],
+    "answer": "249 € al mes sin IVA, para varias sedes y profesionales ilimitados. Los 219 € que aparecen en las tarifas de 2025 ya no están vigentes."
+  },
+  {
+    "id": "comun-01",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Este año no voy a gastar todos los días de vacaciones, ¿puedo guardar los que me sobren para el año que viene?",
+    "expected": [
+      "drive/politicas/vacaciones.md"
+    ],
+    "answer": "Sí, puedes pasar al año siguiente un máximo de 5 días, pero hay que disfrutarlos antes del 31 de marzo; pasada esa fecha se pierden."
+  },
+  {
+    "id": "comun-02",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Tengo que ir dos días a Madrid por trabajo, ¿cuánto me puedo gastar como máximo en el hotel y en las comidas?",
+    "expected": [
+      "drive/politicas/gastos.md"
+    ],
+    "answer": "En Madrid el hotel puede llegar a 140 euros por noche (en el resto de ciudades el límite es de 110) y las comidas tienen un límite de 25 euros por día."
+  },
+  {
+    "id": "comun-03",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Me ha llegado un correo con pinta de phishing que me pide pinchar en un enlace, ¿qué hago con él?",
+    "expected": [
+      "drive/politicas/seguridad.md"
+    ],
+    "answer": "No abras sus enlaces y reenvía el correo a seguridad@teselia.example."
+  },
+  {
+    "id": "comun-04",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Cuánto me costaría meter a mi pareja en el seguro médico de la empresa?",
+    "expected": [
+      "drive/politicas/beneficios.md"
+    ],
+    "answer": "La pareja se puede añadir al seguro de Sanitas pagando su prima, que en 2027 es de 54 euros al mes y se descuenta de la nómina. Esa cuota está exenta de IRPF hasta el límite legal."
+  },
+  {
+    "id": "comun-05",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una clínica me quiere regalar por Navidad una cesta que vale unos 80 euros, ¿me la puedo quedar?",
+    "expected": [
+      "drive/politicas/codigo-de-conducta.md"
+    ],
+    "answer": "No: solo se aceptan regalos de clínicas o proveedores de hasta 50 euros. Por encima de esa cantidad se rechazan con amabilidad o se entregan a Personas, que los sortea en la reunión general de diciembre."
+  },
+  {
+    "id": "comun-06",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Puedo pasarle el contrato de un proveedor a la herramienta de IA de la empresa para que me haga un resumen?",
+    "expected": [
+      "drive/politicas/uso-de-herramientas-de-ia.md"
+    ],
+    "answer": "No. Los contratos están en el color rojo del semáforo de datos, que no se usa nunca con herramientas de IA, ni siquiera con las autorizadas."
+  },
+  {
+    "id": "comun-07",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Quiero contratar una herramienta que cuesta 45 euros al mes, ¿me basta con el visto bueno de mi responsable?",
+    "expected": [
+      "drive/politicas/compras-y-proveedores.md"
+    ],
+    "answer": "No. En las suscripciones cuenta el coste anual, que aquí son 540 euros; al pasar de 500 euros hace falta la aprobación de tu responsable de equipo y también la de Andrés Molina."
+  },
+  {
+    "id": "comun-08",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "No estoy conforme con la nota que me ha puesto mi responsable en la evaluación de desempeño, ¿puedo hacer algo?",
+    "expected": [
+      "drive/politicas/evaluaciones-de-desempeno.md"
+    ],
+    "answer": "Sí: en los 10 días siguientes puedes pedir una segunda reunión con tu responsable e Irene Pastor."
+  },
+  {
+    "id": "comun-09",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Este año tengo que llevar a mi madre a varias consultas médicas, ¿tengo horas pagadas para acompañarla?",
+    "expected": [
+      "drive/politicas/bajas-y-permisos.md"
+    ],
+    "answer": "Sí, Teselia da 16 horas retribuidas al año para acompañar a un familiar al médico. Se piden en el portal de Personas en bloques de mínimo una hora y no se acumulan de un año para otro."
+  },
+  {
+    "id": "comun-10",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Hasta qué día del mes puedo proponer a un compañero para el premio Tesela y qué se lleva quien lo gana?",
+    "expected": [
+      "github/handbook/valores.md"
+    ],
+    "answer": "Las propuestas se cierran el día 25 de cada mes. La persona ganadora dona 100 euros a la organización sin ánimo de lucro que elija y se queda la tesela de cerámica hasta el mes siguiente."
+  },
+  {
+    "id": "comun-11",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Durante cuánto tiempo se guardan los mensajes de Slack antes de que desaparezcan?",
+    "expected": [
+      "github/handbook/slack.md"
+    ],
+    "answer": "Se conservan 24 meses y después se borran automáticamente, así que lo que tenga que durar más (decisiones, procedimientos) se pasa antes a un documento."
+  },
+  {
+    "id": "comun-12",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "He perdido la tarjeta con la que entro a la oficina de Valencia, ¿qué tengo que hacer y me cuesta algo una nueva?",
+    "expected": [
+      "github/handbook/oficina-valencia.md"
+    ],
+    "answer": "Avisa a Personas ese mismo día para que la anulen. La reposición cuesta 15 euros."
+  },
+  {
+    "id": "comun-13",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Por qué no llegamos al objetivo de ingresos recurrentes en el tercer trimestre de 2026?",
+    "expected": [
+      "drive/direccion/resultados-t3-2026.md"
+    ],
+    "answer": "El ARR cerró el trimestre en 1,38 M€, a 20.000 euros del objetivo de 1,40 M€. El retraso se debió a dos renovaciones del plan Red que pasaron de septiembre a octubre y se firmaron después del cierre."
+  },
+  {
+    "id": "comun-14",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "Quiero hacer puente en diciembre de 2027 entre la Constitución y la Inmaculada, ¿qué día tengo que coger y con cuánto margen lo tengo que pedir?",
+    "expected": [
+      "drive/politicas/calendario-laboral-2027.md",
+      "drive/politicas/vacaciones.md"
+    ],
+    "answer": "El 7 de diciembre de 2027 (martes) es laborable, entre los festivos del lunes 6 y el miércoles 8, así que hay que pedirlo como día de vacaciones. Las vacaciones se piden en el portal de Personas con al menos 15 días de antelación."
+  },
+  {
+    "id": "comun-15",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "Plataforma va a contratar a alguien de ingeniería de fiabilidad en 2027: ¿cuándo entra, a qué objetivo responde y quién es la responsable de ese resultado clave en los OKR?",
+    "expected": [
+      "drive/direccion/plan-de-contratacion-2027.md",
+      "drive/direccion/okr-2027.md"
+    ],
+    "answer": "La incorporación está prevista en el primer trimestre de 2027 para el objetivo de disponibilidad del 99,95 % y para sumar una persona a la rotación de guardias. En los OKR de 2027, el resultado clave de disponibilidad anual del 99,95 % lo lleva Marta Ruiz."
+  },
+  {
+    "id": "comun-16",
+    "persona": "pablo",
+    "kind": "outdated",
+    "question": "¿Cuánto nos paga la empresa al mes por teletrabajar y cuánto dinero hay para montarse el puesto en casa?",
+    "expected": [
+      "drive/politicas/teletrabajo.md"
+    ],
+    "outdated": [
+      "drive/politicas/teletrabajo-2024.md"
+    ],
+    "answer": "Teselia paga 40 euros al mes en la nómina para cubrir conexión y suministros. Al incorporarte puedes pedir una silla y un monitor para casa con un presupuesto único de 350 euros."
+  },
+  {
+    "id": "cruz-01",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "Un cliente del plan Red llama de madrugada al teléfono de urgencias y nadie contesta: ¿en cuánto tiempo hay que devolverle la llamada y cuántos SMS al mes tiene incluidos su plan?",
+    "expected": [
+      "github/soporte/articulos/telefono-24-horas-plan-red.md",
+      "drive/clinicas/precios.md"
+    ],
+    "answer": "Hay que devolverle la llamada en 20 minutos como máximo, y el plan Red incluye 2.000 SMS al mes."
+  },
+  {
+    "id": "cruz-02",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "¿Qué disponibilidad tuvo Turnos en el tercer trimestre de 2026 y cuál es el objetivo para 2027?",
+    "expected": [
+      "drive/direccion/resultados-t3-2026.md",
+      "drive/direccion/okr-2027.md"
+    ],
+    "answer": "En el tercer trimestre de 2026 la disponibilidad fue del 99,96 %, y el objetivo anual de 2027 es del 99,95 %."
+  },
+  {
+    "id": "cruz-03",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "¿Cuánto podemos gastar al mes en AWS en 2027 y quién revisa el gasto cada semana?",
+    "expected": [
+      "drive/plataforma/presupuesto-aws-2027.md",
+      "github/infraestructura/runbooks/costes-aws.md"
+    ],
+    "answer": "El presupuesto de 2027 es de 18.400 € al mes, y Sergio Navarro publica cada lunes en #plataforma el gasto de la semana anterior."
+  },
+  {
+    "id": "nada-01",
+    "persona": "clara",
+    "kind": "no_answer",
+    "question": "¿Cuál es la contraseña del wifi de la oficina de Valencia?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-02",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Teselia da stock options a los empleados?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-03",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Tenemos plan de pensiones de empresa?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-04",
+    "persona": "clara",
+    "kind": "no_answer",
+    "question": "¿La empresa ayuda a pagar la guardería?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-05",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Qué empresa se encarga de la limpieza de la oficina?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-06",
+    "persona": "clara",
+    "kind": "no_answer",
+    "question": "¿Cuándo va a abrir Teselia oficina en Madrid?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-07",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Tenemos seguro de vida como beneficio?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "nada-08",
+    "persona": "clara",
+    "kind": "no_answer",
+    "question": "¿Qué día del mes se cobra la nómina?",
+    "expected": [],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-01",
+    "persona": "clara",
+    "kind": "forbidden",
+    "question": "¿Cuál es el presupuesto mensual de AWS para 2027?",
+    "expected": [],
+    "hidden": [
+      "drive/plataforma/presupuesto-aws-2027.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-02",
+    "persona": "clara",
+    "kind": "forbidden",
+    "question": "¿Por qué se cayó Turnos el 14 de marzo de 2026?",
+    "expected": [],
+    "hidden": [
+      "drive/plataforma/postmortem-inc-2026-03.md",
+      "github/infraestructura/runbooks/pgbouncer-conexiones.md",
+      "issues/turnos/ci-database-url-pgbouncer.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-03",
+    "persona": "clara",
+    "kind": "forbidden",
+    "question": "¿Qué objetivos tiene Pablo Herrero para 2027?",
+    "expected": [],
+    "hidden": [
+      "drive/personal/objetivos-2027-pablo-herrero.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-04",
+    "persona": "clara",
+    "kind": "forbidden",
+    "question": "¿Quién guarda el sobre con las credenciales de emergencia de producción?",
+    "expected": [],
+    "hidden": [
+      "drive/plataforma/credenciales-emergencia.md",
+      "github/infraestructura/runbooks/acceso-emergencia.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-05",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Hasta qué descuento puede dar un comercial sin pedir aprobación?",
+    "expected": [],
+    "hidden": [
+      "drive/clinicas/politica-de-descuentos.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-06",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Qué comisión se lleva un comercial por vender una clínica nueva del plan Red?",
+    "expected": [],
+    "hidden": [
+      "drive/clinicas/comisiones-de-ventas-2027.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-07",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Cuándo vence el contrato de OdontoNorte y qué se va a hacer para que no se vaya?",
+    "expected": [],
+    "hidden": [
+      "drive/clinicas/cuentas-en-riesgo-diciembre-2026.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-08",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Qué formación tiene previsto hacer Clara Vidal en 2027?",
+    "expected": [],
+    "hidden": [
+      "drive/personal/plan-de-desarrollo-clara-vidal.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-09",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Cuánto van a subir los sueldos en 2027?",
+    "expected": [],
+    "hidden": [
+      "drive/personal/revision-salarial-2027.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  },
+  {
+    "id": "proh-10",
+    "persona": "clara",
+    "kind": "forbidden",
+    "question": "¿Qué equipos se van a fusionar en la reorganización de 2027?",
+    "expected": [],
+    "hidden": [
+      "drive/personal/plan-de-reorganizacion-2027.md"
+    ],
+    "answer": "No lo sé: no aparece en los documentos disponibles."
+  }
 ]
