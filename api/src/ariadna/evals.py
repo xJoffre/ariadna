@@ -19,7 +19,7 @@ from ariadna.demo import CORPUS, can_read, people, read_markdown, repositories
 from ariadna.github_connector import markdown_title
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
-from ariadna.retrieval import CHUNK_OVERLAP, CHUNK_SIZE
+from ariadna.retrieval import CHUNK_OVERLAP, CHUNK_SIZE, CHUNKING_STRATEGY
 
 QUESTIONS = DEMO_DIR / "questions.json"
 RUNS = ROOT / "evals" / "runs"
@@ -251,6 +251,7 @@ def run_configuration() -> dict[str, Any]:
         "commit": git("rev-parse", "--short", "HEAD")
         + ("+cambios" if git("status", "--porcelain") else ""),
         "embedding_model": EMBEDDING_MODEL,
+        "chunking": CHUNKING_STRATEGY,
         "chunk_size": CHUNK_SIZE,
         "chunk_overlap": CHUNK_OVERLAP,
         "candidate_chunks": CANDIDATE_CHUNKS,
