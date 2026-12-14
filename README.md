@@ -37,6 +37,8 @@ Google Drive usa un cliente OAuth de tipo aplicación web en Google Cloud, con l
 
 La empresa ficticia de demo, Teselia, vive en `demo/teselia`: repos de GitHub (`github/`, con sus equipos en `repos.toml`), issues (`issues/`) y documentos de Drive (`drive/`, con quién los ve en la cabecera). Para cargarla desde cero copia `demo/identities.example.toml` a `demo/identities.toml` con tu organización de GitHub, tus grupos de Google y las cuentas de cada persona, añade `http://localhost:8765/` como URI de redirección del cliente OAuth y ejecuta desde `api/` `uv run python -m ariadna.demo` (o solo `github`, `drive` o `ariadna`). Reescribe los repos de `repos.toml` (contenido e issues) y la carpeta «Teselia (demo)» de Drive, y da de alta a las personas en la organización de Ariadna. Después cada persona conecta GitHub y Drive desde la web.
 
+`demo/questions.json` es el dataset de referencia para las evaluaciones: 93 preguntas de las dos personas de la demo, cada una con quién pregunta (`persona`), su tipo (`kind`), los documentos que la responden (`expected`, rutas dentro de `demo/teselia`) y una respuesta de referencia. Los tipos son `single`, `multi_hop` (combina varios documentos), `outdated` (hay un documento obsoleto que no debe usarse), `no_answer` (no está en el corpus) y `forbidden` (la respuesta está en documentos que esa persona no puede ver, listados en `hidden`). `test_demo` comprueba que cada persona puede leer sus documentos esperados y no los ocultos.
+
 RAG mínimo por consola sobre esa empresa, desde `api/`: `uv run python -m ariadna.rag "¿Cuántos días de vacaciones tengo?"`. Con `--check` responde las preguntas de `demo/questions.json` y comprueba que cada respuesta cite el documento esperado.
 
 ## Documentación

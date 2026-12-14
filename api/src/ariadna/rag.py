@@ -44,13 +44,20 @@ def answer(question: str, index: list[Chunk]) -> str:
 
 
 def check(index: list[Chunk]) -> bool:
-    cases = json.loads((DEMO_DIR / "questions.json").read_text(encoding="utf-8"))
+    cases = [
+        case
+        for case in json.loads(
+            (DEMO_DIR / "questions.json").read_text(encoding="utf-8")
+        )
+        if case["kind"] != "forbidden"
+    ]
     sources = {chunk.source for chunk in index}
     passed = 0
     for case in cases:
         reply = answer(case["question"], index)
         cited = set(CITATION.findall(reply))
-        ok = case["source"] in cited and cited <= sources
+        expected = {Path(path).name for path in case["expected"]}
+        ok = cited <= sources and (expected <= cited if expected else not cited)
         passed += ok
         print(f"{'OK' if ok else 'FALLA'}: {case['question']}\n{reply}\n")
     print(f"{passed}/{len(cases)} preguntas citan bien")

@@ -19,7 +19,7 @@ Trimestre de crecimiento sostenido y buena disponibilidad, con dos incidentes de
 | ARR al cierre del trimestre | 1,29 M€ | 1,38 M€ | 1,40 M€ |
 | Clínicas activas | 320 | 331 | 330 |
 | Altas de clínicas en el trimestre | 15 | 17 | 15 |
-| Bajas de clínicas en el trimestre | 5 | 6 | menos de 7 |
+| Bajas de clínicas en el trimestre | 5 | 8 | menos de 7 |
 | NPS | 38 | 41 | 40 |
 | Disponibilidad de Turnos | 99,91 % | 99,96 % | 99,9 % |
 | Tickets con primera respuesta en plazo | 89 % | 93 % | 90 % |
