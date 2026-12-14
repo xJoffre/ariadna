@@ -1,0 +1,32 @@
+# Registro de experimentos
+
+Cada cambio de troceado, embeddings, búsqueda, prompt o modelo se mide con `uv run python -m ariadna.evals` (desde `api/`) sobre las 93 preguntas de `demo/questions.json` y deja aquí una fila. Un cambio se queda si mejora Recall@5 o MRR sin empeorar el otro y sin fugas; si no, se descarta con su número.
+
+Las métricas se calculan sobre las 75 preguntas con respuesta (simples, de varios pasos y con documento obsoleto), por documento:
+
+- **Recall@5:** parte de los documentos esperados que aparece entre los 5 primeros.
+- **MRR:** media de 1/posición del primer documento esperado.
+- **nDCG@5:** premia que los esperados salgan arriba.
+- **Contexto:** parte de los documentos esperados que llega a los 6 fragmentos que el chat pasa al modelo.
+- **Fugas:** documentos devueltos que la persona no puede leer, en las 93 preguntas. Tiene que ser 0.
+
+## Experimentos
+
+| Fecha | Cambio | Recall@5 | MRR | nDCG@5 | Contexto | Fugas | Decisión |
+|---|---|---|---|---|---|---|---|
+| 2026-12-14 | Línea base: búsqueda vectorial simple | — → 0,920 | — → 0,819 | — → 0,828 | — → 0,887 | 0 | Línea base |
+
+## Línea base
+
+Commit `7d086f9`. Embeddings `ollama/qwen3-embedding-cpu:0.6b` de 1024 dimensiones, trozos de 800 caracteres con 200 de solape, 30 fragmentos candidatos por pregunta, búsqueda HNSW por coseno con el filtro de permisos dentro de la consulta. Dataset `d4d975680146`, corpus `fd0ebd969d4a`.
+
+| Grupo | Preguntas | Recall@1 | Recall@5 | Recall@10 | MRR | Contexto |
+|---|---|---|---|---|---|---|
+| Global | 75 | 0,660 | 0,920 | 0,973 | 0,819 | 0,887 |
+| Pablo | 42 | 0,631 | 0,917 | 0,952 | 0,802 | 0,881 |
+| Clara | 33 | 0,697 | 0,924 | 1,000 | 0,841 | 0,894 |
+| Simples | 60 | 0,717 | 0,933 | 0,983 | 0,810 | 0,900 |
+| Varios pasos | 13 | 0,346 | 0,846 | 0,923 | 0,833 | 0,808 |
+| Obsoleto | 2 | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 |
+
+Lo más flojo son las preguntas de varios pasos. Su Recall@1 no puede pasar de 0,5 porque necesitan al menos dos documentos, pero lo que importa es que uno de cada cinco documentos esperados no llega al contexto del chat. Ninguna pregunta con documento obsoleto lo pone por delante del vigente.
