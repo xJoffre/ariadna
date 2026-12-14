@@ -12,6 +12,8 @@ from ariadna.config import DATABASE_URL
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
 
+SEARCH_STRATEGY = "vector"
+
 
 class Hit(BaseModel, frozen=True):
     chunk_id: UUID

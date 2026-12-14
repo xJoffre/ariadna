@@ -16,6 +16,13 @@ Las métricas se calculan sobre las 75 preguntas con respuesta (simples, de vari
 |---|---|---|---|---|---|---|---|
 | 2026-12-14 | Línea base: búsqueda vectorial simple | — → 0,920 | — → 0,819 | — → 0,828 | — → 0,887 | 0 | Línea base |
 | 2026-12-14 | Troceado por secciones de Markdown con la ruta de encabezados como prefijo, sin partir tablas ni bloques de código (`b1ed654`) | 0,920 → 0,940 | 0,819 → 0,881 | 0,828 → 0,879 | 0,887 → 0,927 | 0 | Se queda: mejora todas las métricas; Recall@1 pasa de 0,660 a 0,740 |
+| 2026-12-15 | Búsqueda híbrida: texto completo en español (`websearch_to_tsquery`, Y lógica) fusionado con RRF k=60 y 50 candidatos por lista (`defa67d`) | 0,940 → 0,940 | 0,881 → 0,881 | 0,879 → 0,879 | 0,927 → 0,927 | 0 | Sin efecto: con Y lógica ninguna pregunta natural casa con un fragmento y la lista léxica sale vacía |
+| 2026-12-15 | Híbrida con O lógica entre términos (`5129f6c`) | 0,940 → 0,933 | 0,881 → 0,870 | 0,879 → 0,871 | 0,927 → 0,920 | 0 | Se descarta: mejora las de varios pasos (Recall@5 0,885 → 0,923) pero empeora las simples |
+| 2026-12-15 | Híbrida con O lógica y la lista léxica a medio peso (`cad4d1c`) | 0,940 → 0,920 | 0,881 → 0,876 | 0,879 → 0,871 | 0,927 → 0,920 | 0 | Se descarta: cuanto más pesa la lista léxica, peor; se vuelve a la búsqueda vectorial (`17c0c59`) |
+
+La búsqueda híbrida no ayuda con este corpus: los embeddings ya captan el sentido de las preguntas, y el texto completo en español mete ruido con palabras como «cuál» o «quién», que no son palabras vacías. Habría que repetir la prueba si el dataset incorpora preguntas por identificadores exactos (por ejemplo, `INC-2026-03` o un número de PR), que es donde el texto completo suele ganar.
+
+El índice HNSW es aproximado y se reconstruye en cada ejecución, así que Recall@10 puede variar unas centésimas entre ejecuciones del mismo commit; Recall@5 y MRR se han mantenido estables.
 
 Aplicar al índice real un cambio de troceado o de embeddings exige reindexar: `UPDATE documents SET indexed_hash = NULL` y la reconciliación horaria vuelve a trocear e indexar cada documento.
 
