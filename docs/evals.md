@@ -15,6 +15,9 @@ Las métricas se calculan sobre las 75 preguntas con respuesta (simples, de vari
 | Fecha | Cambio | Recall@5 | MRR | nDCG@5 | Contexto | Fugas | Decisión |
 |---|---|---|---|---|---|---|---|
 | 2026-12-14 | Línea base: búsqueda vectorial simple | — → 0,920 | — → 0,819 | — → 0,828 | — → 0,887 | 0 | Línea base |
+| 2026-12-14 | Troceado por secciones de Markdown con la ruta de encabezados como prefijo, sin partir tablas ni bloques de código (`b1ed654`) | 0,920 → 0,940 | 0,819 → 0,881 | 0,828 → 0,879 | 0,887 → 0,927 | 0 | Se queda: mejora todas las métricas; Recall@1 pasa de 0,660 a 0,740 |
+
+Aplicar al índice real un cambio de troceado o de embeddings exige reindexar: `UPDATE documents SET indexed_hash = NULL` y la reconciliación horaria vuelve a trocear e indexar cada documento.
 
 ## Línea base
 
