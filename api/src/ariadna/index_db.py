@@ -371,7 +371,12 @@ def search_chunks(
 ) -> list[tuple[UUID, UUID, str, str, str, float]]:
     return connection.execute(
         f"""
-        WITH semantic AS (
+        WITH terms AS (
+            SELECT replace(
+                plainto_tsquery('spanish', %(query)s)::text, ' & ', ' | '
+            )::tsquery AS query
+        ),
+        semantic AS (
             SELECT id, row_number() OVER (ORDER BY distance, id) AS rank
             FROM (
                 SELECT chunk.id,
@@ -389,11 +394,11 @@ def search_chunks(
                 SELECT chunk.id,
                        ts_rank_cd(
                            chunk.search_vector,
-                           websearch_to_tsquery('spanish', %(query)s)
+                           terms.query
                        ) AS rank_score
-                FROM chunks AS chunk
+                FROM chunks AS chunk, terms
                 WHERE chunk.organization_id = %(organization_id)s
-                  AND chunk.search_vector @@ websearch_to_tsquery('spanish', %(query)s)
+                  AND chunk.search_vector @@ terms.query
                   AND {READABLE_CHUNK}
                 ORDER BY rank_score DESC
                 LIMIT %(candidates)s
