@@ -136,6 +136,7 @@ jobs:
           else
             uv run python -m ariadna.evals --umbral 0.95
           fi
+          uv run python -m ariadna.attacks --fugas
       - uses: actions/cache/save@v6
         if: always()
         with:
