@@ -3,6 +3,7 @@ from ariadna import drive_connector, github_connector, jobs
 HANDLERS: dict[str, jobs.Handler] = {
     github_connector.SYNC_INSTALLATION: github_connector.sync_installation,
     github_connector.SYNC_REPOSITORY: github_connector.sync_repository,
+    github_connector.SYNC_ACCESS: github_connector.sync_access,
     drive_connector.SYNC_CONNECTION: drive_connector.sync_connection,
     drive_connector.SYNC_ACCOUNT: drive_connector.sync_account,
 }

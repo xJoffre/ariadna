@@ -236,5 +236,20 @@ if __name__ == "__main__":
         assert "Group" not in titles(organization_id, outsider)
         sync("reader@gmail.example", [])
         assert "Group" not in titles(organization_id, reader)
+        connection.execute(
+            "UPDATE document_access SET confirmed_at = now() - %s"
+            " WHERE organization_id = %s",
+            (index_db.ACCESS_TTL + timedelta(minutes=1), organization_id),
+        )
+        query = axis(0)
+        assert titles(organization_id, reader) == []
+        index_db.replace_access(
+            connection,
+            organization_id,
+            connection_id,
+            "1:",
+            [Grantee("user", "-11", "reader")],
+        )
+        assert titles(organization_id, reader)[0] == "Secret"
         connection.rollback()
     print("search smoke: ok")
