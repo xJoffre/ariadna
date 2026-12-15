@@ -20,6 +20,8 @@ SOURCE = "google_drive"
 CONNECTION_EXTERNAL_ID = "drive"
 SYNC_CONNECTION = "drive_sync_connection"
 SYNC_ACCOUNT = "drive_sync_account"
+SYNC_ACCESS = "drive_sync_access"
+ACCESS_CHECK_INTERVAL = timedelta(minutes=1)
 RENEW_CHANNEL_BEFORE = timedelta(days=1)
 
 logger = logging.getLogger(__name__)
@@ -122,15 +124,50 @@ def sync_account(connection: Connection, job: Job) -> None:
         ]
         keep_watching(connection, connection_id, user_id, account, client)
     index_db.upsert_documents(connection, job.organization_id, connection_id, documents)
+    grant_listed(connection, job.organization_id, connection_id, account, files)
+    indexing.index_pending(connection, connection_id)
+
+
+def schedule_access_checks(connection: Connection) -> float | None:
+    index_db.queue_due_access_checks(connection, SYNC_ACCESS, ACCESS_CHECK_INTERVAL)
+    return index_db.seconds_until_next_access_check(connection)
+
+
+def sync_access(connection: Connection, job: Job) -> None:
+    connection_id = UUID(job.payload["connection_id"])
+    user_id = UUID(job.payload["user_id"])
+    account = index_db.drive_account(
+        connection, job.organization_id, connection_id, user_id
+    )
+    known = index_db.modified_times(connection, connection_id)
+    with google.drive_client(credentials.unseal(account.refresh_token)) as client:
+        files = list(google.list_files(client))
+    grant_listed(connection, job.organization_id, connection_id, account, files)
+    if any(changed(file, known) for file in files):
+        jobs.enqueue_unless_waiting(
+            connection,
+            job.organization_id,
+            SYNC_ACCOUNT,
+            account_payload(connection_id, user_id),
+            f"{job.id}:changed",
+        )
+
+
+def grant_listed(
+    connection: Connection,
+    organization_id: UUID,
+    connection_id: UUID,
+    account: DriveAccount,
+    files: list[dict[str, Any]],
+) -> None:
     index_db.replace_principal_access(
         connection,
-        job.organization_id,
+        organization_id,
         connection_id,
         Grantee("user", account.google_email, account.google_email),
         [file["id"] for file in files],
     )
     index_db.delete_unshared_documents(connection, connection_id)
-    indexing.index_pending(connection, connection_id)
 
 
 def keep_watching(
@@ -241,5 +278,15 @@ if __name__ == "__main__":
             connection, organization_id, connection_id, user_id
         )
         assert account.channel_id is None, account
+        for _ in range(2):
+            index_db.queue_due_access_checks(
+                connection, SYNC_ACCESS, ACCESS_CHECK_INTERVAL
+            )
+        checks = connection.execute(
+            "SELECT count(*) FROM jobs WHERE organization_id = %s AND kind = %s",
+            (organization_id, SYNC_ACCESS),
+        ).fetchone()[0]
+        assert checks == 1, checks
+        assert 0 < index_db.seconds_until_next_access_check(connection) <= 60
         connection.rollback()
     print("drive smoke: ok")

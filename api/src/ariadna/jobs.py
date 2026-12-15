@@ -28,6 +28,8 @@ class Job(NamedTuple):
 
 Handler = Callable[[Connection, Job], None]
 Scheduler = Callable[[Connection], float | None]
+FINISHED_RETENTION = timedelta(days=7)
+PURGE_INTERVAL_SECONDS = 3600
 
 
 def enqueue(
@@ -127,6 +129,14 @@ def seconds_until_next_retry(connection: Connection) -> float | None:
         " WHERE status = 'queued' AND run_at > now()"
     ).fetchone()[0]
     return None if seconds is None else float(seconds)
+
+
+def purge_finished(connection: Connection) -> float:
+    connection.execute(
+        "DELETE FROM jobs WHERE status = 'done' AND updated_at < now() - %s",
+        (FINISHED_RETENTION,),
+    )
+    return PURGE_INTERVAL_SECONDS
 
 
 def run(handlers: dict[str, Handler], schedulers: list[Scheduler]) -> None:
