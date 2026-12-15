@@ -67,7 +67,18 @@ def test_a_delivery_with_a_bad_signature_is_rejected(received, signature):
         (
             "member",
             {"repository": REPOSITORY},
-            (github_connector.SYNC_REPOSITORY, {"repository_id": 7}),
+            (github_connector.SYNC_ACCESS, {"repository_id": 7}),
+        ),
+        (
+            "team",
+            {"action": "removed_from_repository", "repository": REPOSITORY},
+            (github_connector.SYNC_ACCESS, {"repository_id": 7}),
+        ),
+        ("membership", {"action": "removed"}, (github_connector.SYNC_ACCESS, {})),
+        (
+            "organization",
+            {"action": "member_removed"},
+            (github_connector.SYNC_ACCESS, {}),
         ),
         (
             "installation_repositories",

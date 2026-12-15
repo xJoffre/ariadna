@@ -17,6 +17,7 @@ class Document(NamedTuple):
 
 
 RECONCILE_INTERVAL = timedelta(hours=1)
+ACCESS_TTL = timedelta(hours=2)
 
 
 class DriveAccount(NamedTuple):
@@ -365,6 +366,7 @@ def search_chunks(
             JOIN connections AS source ON source.id = principal.connection_id
             JOIN users AS reader ON reader.id = %(user_id)s
             WHERE access.document_id = chunk.document_id
+              AND access.confirmed_at > now() - %(access_ttl)s
               AND (principal.kind = 'public'
                    OR (principal.kind = 'user' AND source.source = 'github'
                        AND principal.external_id = reader.github_user_id::text)
@@ -379,6 +381,7 @@ def search_chunks(
             "user_id": user_id,
             "vector": f"[{','.join(map(str, vector))}]",
             "k": k,
+            "access_ttl": ACCESS_TTL,
         },
     ).fetchall()
 
@@ -420,7 +423,7 @@ def replace_principal_access(
         SELECT document.organization_id, document.id, %s
         FROM documents AS document
         WHERE document.connection_id = %s AND document.external_id = ANY(%s)
-        ON CONFLICT DO NOTHING
+        ON CONFLICT (document_id, principal_id) DO UPDATE SET confirmed_at = now()
         """,
         (principal_id, connection_id, external_ids),
     )

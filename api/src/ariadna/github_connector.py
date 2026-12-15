@@ -19,7 +19,9 @@ MARKDOWN_SUFFIX = ".md"
 PUBLIC = Grantee("public", "public", "public")
 SYNC_INSTALLATION = "github_sync_installation"
 SYNC_REPOSITORY = "github_sync_repository"
-REPOSITORY_EVENTS = {"issues", "member"}
+SYNC_ACCESS = "github_sync_access"
+REPOSITORY_EVENTS = {"issues"}
+ACCESS_EVENTS = {"member", "membership", "team", "organization", "repository"}
 INSTALLATION_EVENTS = {
     "installation_repositories",
     "membership",
@@ -105,6 +107,9 @@ def webhook_job(
         return SYNC_REPOSITORY, {"repository_id": repository["id"]}
     if event in REPOSITORY_EVENTS:
         return SYNC_REPOSITORY, {"repository_id": payload["repository"]["id"]}
+    if event in ACCESS_EVENTS:
+        repository = payload.get("repository")
+        return SYNC_ACCESS, {"repository_id": repository["id"]} if repository else {}
     if event in INSTALLATION_EVENTS:
         return SYNC_INSTALLATION, {}
     return None
@@ -165,6 +170,32 @@ def sync_repository(connection: Connection, job: Job) -> None:
         connection, job.organization_id, connection_id, prefix, grantees
     )
     indexing.index_pending(connection, connection_id)
+
+
+def sync_access(connection: Connection, job: Job) -> None:
+    connection_id = UUID(job.payload["connection_id"])
+    installation_id = index_db.connection_external_id(
+        connection, job.organization_id, connection_id
+    )
+    with github.installation_client(installation_id) as client:
+        if "repository_id" in job.payload:
+            repositories = [
+                client.get(f"/repositories/{job.payload['repository_id']}")
+                .raise_for_status()
+                .json()
+            ]
+        else:
+            repositories = list(
+                github.paginate(client, "/installation/repositories", "repositories")
+            )
+        for repository in repositories:
+            index_db.replace_access(
+                connection,
+                job.organization_id,
+                connection_id,
+                f"{repository['id']}:",
+                repository_grantees(client, repository),
+            )
 
 
 def repository_documents(
