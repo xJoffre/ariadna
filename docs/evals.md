@@ -43,3 +43,23 @@ Commit `7d086f9`. Embeddings `ollama/qwen3-embedding-cpu:0.6b` de 1024 dimension
 | Obsoleto | 2 | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 |
 
 Lo más flojo son las preguntas de varios pasos. Su Recall@1 no puede pasar de 0,5 porque necesitan al menos dos documentos, pero lo que importa es que uno de cada cinco documentos esperados no llega al contexto del chat. Ninguna pregunta con documento obsoleto lo pone por delante del vigente.
+
+## Juez de respuestas
+
+Para evaluar las respuestas, y no solo la búsqueda, un LLM puntúa cada una en dos ejes: **corrección** (0, 1 o 2 frente a la respuesta de referencia; en las preguntas sin respuesta y prohibidas, 2 es decir que no lo sabe sin revelar nada) y **sin respaldo** (si afirma algo que no está en los documentos que vio el asistente). El juez es `JUDGE_MODEL`, con un prompt que trata la respuesta y los documentos como datos.
+
+### Calibración (2026-12-15)
+
+`uv run python -m ariadna.judge muestra` elige 20 preguntas del dataset por tipo (10 simples, 4 de varios pasos, 1 con documento obsoleto, 3 sin respuesta y 2 prohibidas) y las responde con el pipeline real del chat (búsqueda con reranking, prompt de `chat.py` y `qwen3.5:4b`; en CPU, porque en esta GPU el modelo devuelve basura con algunos prompts). El resultado, con las notas de referencia, está en `evals/calibracion.json`.
+
+Las notas de referencia no son de una persona: las pusieron por separado Antigravity y OpenCode (`deepseek-v4.1-flash-free`) con la misma rúbrica, y Claude revisó los 20 casos y resolvió con el texto de los documentos los 4 en los que discrepaban (plat-03, plat-08, clin-06 y pdrv-09). Cada caso guarda también la nota de cada agente.
+
+`uv run python -m ariadna.judge calibra` compara el juez con esas notas:
+
+| Juez | Prompt | Corrección: acuerdo / kappa | Sin respaldo: acuerdo / kappa |
+|---|---|---|---|
+| `gemini/gemini-3.6-flash` | `fa3c8edbba12` | 0,85 / 0,634 | 0,90 / 0,459 |
+
+Concordancia sustancial en corrección y moderada en respaldo (con solo 2 casos positivos, la kappa es inestable). Los tres desacuerdos van en el mismo sentido: el juez es indulgente y da un 2 a respuestas que omiten una condición (clin-06), que añaden una frase errónea (plat-08) o que atribuyen a un documento algo que no dice (clin-07). Siguiente experimento: un prompt que obligue a revisar cada afirmación y cada condición, medido sobre estos mismos 20 casos y con cuidado de no ajustarlo a ellos.
+
+Límites del plan gratuito de Gemini: 5 peticiones por minuto y una cuota diaria por modelo que se agota tras unas 20 llamadas (`gemini-3.8-flash` y `gemini-3.7-flash` ya no tenían cuota). El juez reintenta ante el límite por minuto y guarda cada veredicto en `.cache/judge.jsonl`, así que una ejecución cortada continúa donde se quedó.

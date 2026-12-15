@@ -1,0 +1,581 @@
+[
+  {
+    "id": "clin-17",
+    "persona": "clara",
+    "kind": "single",
+    "question": "¿Qué haremos con el plan de Portugal si a mitad de 2027 no estamos creciendo como esperábamos?",
+    "reference": "El plan se revisa a final de junio: si no se ha llegado a 45 clínicas en Portugal, se recortan las campañas y se refuerzan las visitas.",
+    "answer": "Según los documentos proporcionados, se establece una revisión del Plan de expansión en Portugal 2027 a final de junio para evaluar el progreso hacia el objetivo de llegar a 45 clínicas [1]. Si se supera ese límite (es decir, si no se han llegado a 45 clínicas), se recortarán las campañas digitales y se reforzaran las visitas [1].\n\nSin embargo, no hay información en los documentos sobre qué medidas se tomarán específicamente si a \"mitad de 2027\" no se cumpla el crecimiento esperado. El único punto de revisión mencionado para la mitad del año (junio) es respecto al límite de 45 clínicas, y no se detalla una estrategia alternativa para esa fecha intermedia. Tampoco se menciona en los documentos un escenario específico donde no se esté creciendo como se esperaba más allá de ese recorte de campañas.",
+    "sources": [
+      "Plan de expansión en Portugal 2027",
+      "Plan de desarrollo de Clara Vidal",
+      "Acta de la reunión de Clínicas: noviembre de 2026"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Plan de expansión en Portugal 2027\">\nPlan de expansión en Portugal 2027 &gt; Presupuesto\n\n42.000 € para 2027, sin contar el salario de la nueva incorporación:\n\n| Partida | Importe |\n|---|---|\n| Campañas digitales | 18.000 € |\n| Traducción del centro de ayuda | 9.000 € |\n| Congreso de Oporto | 7.500 € |\n| Viajes | 7.500 € |\n\nLos precios en Portugal son los mismos que en España. Revisaremos el plan a final de junio: si no hemos llegado a 45 clínicas, recortamos las campañas y reforzamos las visitas.\n[...]\nPlan de expansión en Portugal 2027 &gt; Objetivos para 2027\n\n1. Pasar de 31 a 70 clínicas en Portugal.\n2. Firmar las 3 primeras clínicas del plan Red, empezando por las redes de fisioterapia de Oporto.\n3. NPS de las clínicas portuguesas igual o superior a 50, en línea con el objetivo de la empresa.\n[...]\nPlan de expansión en Portugal 2027 &gt; Dónde estamos\n\n- 31 clínicas en Portugal: 19 en Oporto, 8 en Lisboa y 4 en el resto del país. Ninguna tiene el plan Red.\n- Nuestro mejor cliente de referencia es Clínica Atlântico, en Oporto, que ha aceptado recibir visitas de clínicas interesadas.\n- El corte de SMS de julio dejó a las clínicas portuguesas 5 horas sin recordatorios y nos costó cuatro quejas formales. Desde agosto el cambio al proveedor de respaldo es automático, y conviene contarlo en cada reunión.\n- Solo yo atiendo en portugués, tanto ventas como tickets. Es el mayor riesgo del plan.\n[...]\nPlan de expansión en Portugal 2027\n\nAutora: Beatriz Ruano. Borrador presentado en la reunión de Clínicas del 3 de diciembre de 2026.\n</documento>\n\n<documento numero=\"2\" titulo=\"Plan de desarrollo de Clara Vidal\">\nPlan de desarrollo de Clara Vidal (2027) &gt; Hitos y revisión\n\n- Evaluación de junio de 2027: revisión a mitad de camino de los objetivos 1 y 3.\n- Evaluación de diciembre de 2027: si los objetivos se cumplen, el paso a especialista de integraciones se formaliza y se refleja en la revisión salarial de enero de 2028.\n- Si a mitad de año algún objetivo no tiene sentido, se cambia aquí con fecha, no se abandona en silencio.\n</documento>\n\n<documento numero=\"3\" titulo=\"Acta de la reunión de Clínicas: noviembre de 2026\">\nActa de la reunión de Clínicas: 5 de noviembre de 2026 &gt; Acuerdos\n\n| Acción | Responsable | Fecha |\n|---|---|---|\n| Plan de acción para OdontoNorte | Raúl y Sofía | 20 de noviembre |\n| Petición a Plataforma del aviso proactivo en P1 | Clara | 12 de noviembre |\n| Propuesta de renovación para Sonrisa | Raúl | 10 de diciembre |\n| Borrador del plan de Portugal 2027 | Beatriz | 30 de noviembre |\n</documento>\n\nPregunta: ¿Qué haremos con el plan de Portugal si a mitad de 2027 no estamos creciendo como esperábamos?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 1,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "plat-03",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Por qué entre semana, antes de que abran las clínicas, aparecen más tareas web en marcha aunque no haya tráfico todavía?",
+    "reference": "Por el escalado programado: de lunes a viernes a las 7:30 (hora de Madrid) el mínimo de `turnos-prod-web` sube a 8 tareas y a las 21:00 vuelve a 4. Las clínicas abren a las 8:00 y el autoescalado tarda unos 5 minutos en reaccionar a una subida brusca.",
+    "answer": "El autoescalado tarda unos 5 minutos en reaccionar a una subida brusca del tráfico. [1] De lunes a viernes, el mínimo de la web sube a las 7:30 a 8 tareas porque es antes de que abran las clínicas y corresponde al pico de la semana. [1]",
+    "sources": [
+      "Escalar servicios de ECS",
+      "Mantenimiento programado y aviso a clientes",
+      "Despliegues"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Escalar servicios de ECS\">\nEscalar servicios de ECS &gt; Escalado programado\n\nLas clínicas abren a las 8:00 y el lunes por la mañana es el pico de la semana. Por eso, de lunes a viernes a las 7:30 (hora de Madrid) el mínimo de la web sube a 8 tareas, y a las 21:00 vuelve a 4. El autoescalado tarda unos 5 minutos en reaccionar a una subida brusca, y así no se nota.\n[...]\nEscalar servicios de ECS &gt; Antes de pasar del máximo\n\n- La web por encima de 16 tareas: comprueba antes en PgBouncer que `cl_waiting` está a cero (ver `pgbouncer-conexiones.md`). Más tareas web no arreglan una base de datos saturada, la empeoran.\n- Los workers por encima de 12: más workers envían más SMS por minuto, y Mensajia nos limita a 50 mensajes por segundo. Si el atasco es del proveedor, no ganas nada.\n- PgBouncer no se escala sin hablar con Pablo Herrero: cada tarea nueva abre su propio pool contra PostgreSQL.\n\nSi tienes dudas sobre si escalar, escala la web: es lo más barato de deshacer.\n</documento>\n\n<documento numero=\"2\" titulo=\"Mantenimiento programado y aviso a clientes\">\nMantenimiento programado y aviso a clientes &gt; Lo que no se hace\n\nNo se programa un mantenimiento el domingo anterior a un festivo nacional ni durante la semana de Fallas: muchas clínicas de Valencia cambian sus horarios y el lunes siguiente es más intenso de lo normal.\n[...]\nMantenimiento programado y aviso a clientes\n\nResponsable: Marta Ruiz.\n\nAlgunos cambios cortan Turnos durante un rato: una actualización mayor de PostgreSQL, un cambio en la red o la sustitución de Redis. Esos cambios se hacen en una ventana de mantenimiento anunciada a las clínicas con antelación.\n[...]\nMantenimiento programado y aviso a clientes &gt; Plantilla del correo\n\nBeatriz Ruano prepara la versión en portugués con la hora de Lisboa.\n\n&gt; **Asunto:** Mantenimiento programado de Turnos el domingo [fecha]\n&gt;\n&gt; Hola, [nombre de la clínica]:\n&gt;\n&gt; El domingo [fecha], de 6:00 a 8:00 (hora peninsular), haremos un mantenimiento en Turnos para [motivo en una frase sencilla].\n&gt;\n&gt; Durante esas dos horas no podréis acceder a la web ni a la app, y vuestros pacientes no podrán reservar citas online. Los recordatorios previstos para ese intervalo se enviarán en cuanto terminemos.\n&gt;\n&gt; No tenéis que hacer nada. Si os surge cualquier duda, escribidnos por el canal de soporte habitual.\n&gt;\n&gt; Un saludo,\n&gt; El equipo de Teselia\n</documento>\n\n<documento numero=\"3\" titulo=\"Despliegues\">\nDespliegues\n\nTurnos se despliega a producción de lunes a jueves. Los viernes solo se despliega antes de las 13:00, y nunca la víspera de un festivo, salvo que se trate de una corrección urgente de un P1.\n\nCada despliegue pasa primero por un canario: la nueva versión recibe el 10 % del tráfico durante 30 minutos. Si la tasa de errores sube por encima del 1 %, la vuelta atrás es automática.\n\nLos despliegues se lanzan desde el pipeline de CI al hacer merge en main y se anuncian solos en el canal #despliegues. Para volver atrás a mano se usa el botón de rollback del pipeline.\n</documento>\n\nPregunta: ¿Por qué entre semana, antes de que abran las clínicas, aparecen más tareas web en marcha aunque no haya tráfico todavía?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": true
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "comun-04",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Cuánto me costaría meter a mi pareja en el seguro médico de la empresa?",
+    "reference": "La pareja se puede añadir al seguro de Sanitas pagando su prima, que en 2027 es de 54 euros al mes y se descuenta de la nómina. Esa cuota está exenta de IRPF hasta el límite legal.",
+    "answer": "La prima mensual para añadir a su pareja es de 54 euros y se descuenta directamente de la nómina [1].",
+    "sources": [
+      "Beneficios",
+      "Acta de la reunión general de noviembre de 2026",
+      "Centro Médico Turia: se cobra el plan Clínica entero al subir desde Básico",
+      "Cambiar de plan y dudas de facturación"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Beneficios\">\nBeneficios &gt; Seguro médico\n\nTeselia paga un seguro médico privado con Sanitas para cada persona empleada. El alta es efectiva el día 1 del mes siguiente a tu incorporación y recibes la tarjeta en casa en unas dos semanas.\n\nNovedad de 2027: a partir del 1 de enero el seguro cubre también a hijos e hijas, sin coste para ti. Para darlos de alta, rellena el formulario «Alta de beneficiarios» del portal de Personas antes del 15 de enero de 2027; las altas posteriores entran el mes siguiente a pedirlas.\n\nLa pareja puede añadirse al seguro pagando su prima, que en 2027 es de 54 euros al mes y se descuenta de la nómina. Esa cuota está exenta de IRPF hasta el límite legal.\n[...]\nBeneficios &gt; Preguntas frecuentes\n\n**¿Puedo renunciar a la tarjeta restaurante y cobrarlo en nómina?** No. Se perdería la ventaja fiscal y se aplicaría a todo el mundo por igual.\n\n**¿Los beneficios se mantienen durante una baja?** El seguro médico sí, siempre. La tarjeta restaurante se carga solo por días trabajados.\n\n**¿Y en el periodo de prueba?** Sí, todos los beneficios se aplican desde el principio.\n[...]\nBeneficios\n\nAdemás del salario, toda persona con contrato en Teselia tiene estos beneficios desde su primer mes. Las dudas se resuelven con Alba Reig, de Personas.\n</documento>\n\n<documento numero=\"2\" titulo=\"Acta de la reunión general de noviembre de 2026\">\nActa de la reunión general de noviembre de 2026 &gt; 3. Personas (Irene Pastor)\n\n- Ampliación del seguro médico a hijos e hijas desde enero: los detalles están en la política de beneficios.\n- La cena de Navidad será el viernes 18 de diciembre a las 21:00 en el restaurante Arrós i Mar, en la playa de la Malvarrosa. Hay que confirmar asistencia y menú antes del 4 de diciembre en el formulario que se mandó por Slack.\n</documento>\n\n<documento numero=\"3\" titulo=\"Centro Médico Turia: se cobra el plan Clínica entero al subir desde Básico\">\nCentro Médico Turia: se cobra el plan Clínica entero al subir desde Básico\n\n**Clínica:** Centro Médico Turia (Valencia). Pasó del plan Básico al plan Clínica el 12 de mayo. Ticket de Zendesk #44102.\n\n**Qué pasa:** Stripe le ha cobrado 89 € completos el 12 de mayo, además de los 29 € del Básico que ya había pagado el día 1.\n\n**Qué se esperaba:** el prorrateo de los 20 días que quedaban del mes, (89 − 29) × 20 / 31 = 38,71 €. La diferencia cobrada de más es de 50,29 €.\n\nLa clínica dice que hizo el cambio desde el enlace «Cambiar plan» del correo de bienvenida, no desde **Ajustes &gt; Facturación**. Lo hemos repetido así en `demo-soporte` y pasa lo mismo.\n\n---\n</documento>\n\n<documento numero=\"4\" titulo=\"Cambiar de plan y dudas de facturación\">\nCambiar de plan y dudas de facturación &gt; Subir de plan\n\nEl cambio es inmediato. Turnos cobra en ese momento la diferencia entre los dos planes por los días que quedan del periodo actual.\n\nEjemplo: una clínica en Básico pasa a Clínica el día 16 de un mes de 30 días. Quedan 15 días, así que paga (89 − 29) × 15 / 30 = 30 € más IVA. Desde el mes siguiente, la cuota completa del plan nuevo.\n</documento>\n\nPregunta: ¿Cuánto me costaría meter a mi pareja en el seguro médico de la empresa?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "clin-07",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una cadena del plan Red con varias sedes cree que los SMS incluidos en el plan se cuentan por cada sede. ¿Es así?",
+    "reference": "No: Elena Roca confirmó que el cupo de 2.000 SMS es por cuenta, tenga las sedes que tenga. Desde el 7 de diciembre hay un contador en Ajustes > Facturación con los SMS consumidos en el mes y los que quedan del cupo.",
+    "answer": "No, según los documentos proporcionados, no es cierto. El contrato marco del plan Red establece explícitamente que la inclusión de 2.000 SMS al mes aplica para varias sedes, sin que estos se cuenten individualmente por cada ubicación [3]. Aunque la clínica Clínica Dental Sonrisa tiene cuatro sedes y consideró que el cupo debía ser dividido entre ellas, no hay respaldo en los documentos en su contra; de hecho, Elena Roca confirmó que el cupo es global para toda la cuenta del plan Red [1]. El pago de los SMS excedentes se realiza al 6 céntimos cada uno cuando se superan los límites establecidos para todas las sedes juntas [2].",
+    "sources": [
+      "Clínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?",
+      "Planes y precios",
+      "Contrato marco del plan Red",
+      "Tarifas 2025 (obsoleto)",
+      "Propuesta de renovación: Clínica Dental Sonrisa"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Clínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?\">\nClínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?\n\nElena Roca confirmó que el cupo de 2.000 SMS es por cuenta, tenga las sedes que tenga. Raúl Domínguez se lo explicó a la clínica y no hay abono. Para evitar sorpresas, Producto añadió en **Ajustes &gt; Facturación** un contador con los SMS consumidos en el mes y los que quedan del cupo, visible desde el 7 de diciembre. Cerrado.\n[...]\nClínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?\n\n**Clínica:** Clínica Dental Sonrisa (Valencia), plan Red, 4 sedes. Ticket de Zendesk #51420.\n\nLa factura de noviembre incluye 1.140 SMS por encima de los incluidos, 68,40 €. En noviembre enviaron 3.140 SMS entre las cuatro sedes. La clínica entiende que los 2.000 SMS incluidos son por sede y que, por tanto, no debería pagar nada.\n\nNo encontramos nada escrito que lo aclare para el cliente: la web y el contrato dicen «2.000 SMS al mes incluidos», sin más. Necesitamos que Producto confirme cómo se cuenta antes de responder.\n\n---\n</documento>\n\n<documento numero=\"2\" titulo=\"Planes y precios\">\nPlanes y precios\n\n- Básico: 29 euros al mes, para 1 profesional.\n- Clínica: 89 euros al mes, hasta 10 profesionales.\n- Red: 249 euros al mes, para varias sedes y profesionales ilimitados.\n\nLos precios no incluyen IVA. Con pago anual se aplica un descuento del 15 %.\n\nTodos los planes incluyen recordatorios por correo. Los SMS se cobran aparte a 6 céntimos cada uno, salvo en el plan Red, que incluye 2.000 SMS al mes.\n</documento>\n\n<documento numero=\"3\" titulo=\"Contrato marco del plan Red\">\nContrato marco de prestación de servicios: plan Red &gt; Cláusula 1. Objeto\n\nTeselia presta al Cliente el servicio Turnos en su plan Red: sedes y profesionales ilimitados y 2.000 SMS al mes incluidos. Los SMS no consumidos no se acumulan al mes siguiente.\n</documento>\n\n<documento numero=\"4\" titulo=\"Tarifas 2025 (obsoleto)\">\nTarifas 2025 (obsoleto) &gt; Planes\n\n| Plan | Precio al mes | Incluye |\n|---|---|---|\n| Básico | 25 € | 1 profesional |\n| Clínica | 79 € | Hasta 8 profesionales |\n| Red | 219 € | Varias sedes, hasta 30 profesionales y 1.000 SMS al mes |\n\nPrecios sin IVA.\n</documento>\n\n<documento numero=\"5\" titulo=\"Propuesta de renovación: Clínica Dental Sonrisa\">\nPropuesta de renovación: Clínica Dental Sonrisa &gt; 1. Situación actual\n\nClínica Dental Sonrisa trabaja con Turnos, plan Red, en sus 4 sedes de Valencia. El contrato vigente vence el 31 de marzo de 2027.\n\nEn 2026 la clínica envió una media de 3.100 SMS al mes, 1.100 por encima de los 2.000 incluidos en el plan Red. Ese exceso se ha facturado a 6 céntimos, unos 66 € al mes. En total, la clínica ha pagado este año 3.331,80 € entre la cuota anual y los SMS adicionales.\n</documento>\n\nPregunta: Una cadena del plan Red con varias sedes cree que los SMS incluidos en el plan se cuentan por cada sede. ¿Es así?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": true
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": true
+      },
+      "opencode": {
+        "correctness": 1,
+        "unsupported": true
+      }
+    }
+  },
+  {
+    "id": "plat-08",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "Si una migración no consigue bloquear la tabla que tiene que modificar, ¿cuánto espera y qué pasa después?",
+    "reference": "Las migraciones corren con `lock_timeout = '3s'`: si no consiguen el bloqueo en 3 segundos, fallan y se reintentan, en lugar de dejar una cola de consultas esperando detrás.",
+    "answer": "Las migraciones utilizan un timeout de 3 segundos [1]. Si no consiguen el bloqueo en ese tiempo, fallan y se reintentan. En caso de fallo, las consultas no esperan en una cola sino que generan fallos y reintentos.",
+    "sources": [
+      "Migraciones sin parada: un ejemplo de verdad",
+      "Réplica de lectura con retraso"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Migraciones sin parada: un ejemplo de verdad\">\nMigraciones sin parada: un ejemplo de verdad &gt; Lo que aplicamos siempre\n\n- Las migraciones se conectan directamente a PostgreSQL, no a través de PgBouncer, y con `lock_timeout = '3s'`. Si no consiguen el bloqueo en 3 segundos, fallan y se reintentan, en lugar de dejar una cola de consultas esperando detrás.\n- Ni `NOT NULL` ni claves foráneas validadas de golpe en tablas grandes: se crean con `NOT VALID` y se validan en otra migración.\n- El CI ejecuta `sqlmigrate` sobre cada migración nueva y avisa si ve operaciones peligrosas en las tablas de `config/large_tables.py`.\n\nEl próximo caso grande es el particionado de `appointment_events` antes del pago al reservar. Seguirá la misma pauta, con una tabla nueva particionada en lugar de una columna.\n[...]\nMigraciones sin parada: un ejemplo de verdad &gt; Despliegue 4: borrar, una semana después\n\n```sql\nALTER TABLE patients DROP COLUMN phone;\n```\n\nEsperamos una semana por si había que volver atrás a una versión que todavía la usaba.\n[...]\nMigraciones sin parada: un ejemplo de verdad &gt; Despliegue 2: leer de la nueva\n\nEl código lee de `mobile_phone` y sigue escribiendo en las dos. El índice se crea sin bloquear la tabla con `AddIndexConcurrently`, en una migración con `atomic = False`.\n[...]\nMigraciones sin parada: un ejemplo de verdad &gt; Entre medias: copiar\n\nLos datos no se copian en una migración, sino con un comando aparte que va por lotes:\n\n```\n./manage.py backfill_column patients phone mobile_phone --batch 5000 --sleep 0.5\n```\n\nLotes de 5.000 filas y medio segundo de pausa para que la réplica no se quede atrás. Tardó 41 minutos y la réplica no pasó de 3 segundos de retraso.\n[...]\nMigraciones sin parada: un ejemplo de verdad &gt; Despliegue 1: añadir\n\n```sql\nALTER TABLE patients ADD COLUMN mobile_phone varchar(20) NULL;\n```\n\nNula y sin valor por defecto, así que no reescribe la tabla. El código empieza a escribir en las dos columnas y sigue leyendo de `phone`.\n</documento>\n\n<documento numero=\"2\" titulo=\"Réplica de lectura con retraso\">\nRéplica de lectura con retraso &gt; Qué hacer\n\n1. En CloudWatch, compara `ReplicaLag` con `WriteIOPS` de la principal. Si la escritura se ha disparado, busca en #despliegues o en los logs qué migración o importación está corriendo y pide a quien la lanzó que la pause si puede.\n2. En la réplica, mira si hay consultas de más de 10 minutos en `pg_stat_activity` y cancélalas con `pg_cancel_backend(pid)`.\n3. Si el retraso pasa de 15 minutos, activa el switch de django-waffle `informes_pausados`. La web enseña a las clínicas el mensaje «Los informes se están actualizando, vuelve a intentarlo en unos minutos» y deja de lanzar consultas a la réplica.\n4. Cuando el retraso baje de 60 s, desactiva el switch y avisa en #plataforma.\n</documento>\n\nPregunta: Si una migración no consigue bloquear la tabla que tiene que modificar, ¿cuánto espera y qué pasa después?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": true
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": true
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "clin-06",
+    "persona": "clara",
+    "kind": "single",
+    "question": "Una clínica que viene de Clinic Cloud quiere saber si al migrar también se traen sus citas, no solo los pacientes.",
+    "reference": "Sí, si además del listado de pacientes adjunta la exportación de agenda: se importan las citas de los próximos 6 meses. Las citas pasadas no se traen.",
+    "answer": "Según el documento de importación de pacientes desde Clinic Cloud, sí se traen las citas; específicamente se importan las citas de los próximos 6 meses, mientras que las citas pasadas no se incluyen en la importación [1]. Además, para este tipo de migración con el plan Clínica, la exportación y la importación están listas en 3 días laborables sin que la clínica deje de trabajar ni un día [2].",
+    "sources": [
+      "Importar pacientes: CSV, Clinic Cloud y Gesden",
+      "Objeciones frecuentes y cómo responderlas",
+      "Reenvío: dudas de Centro Médico Turia tras pasar al plan Clínica",
+      "Bajas de clínicas y devoluciones",
+      "Checklist de onboarding de una clínica del plan Red"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Importar pacientes: CSV, Clinic Cloud y Gesden\">\nImportar pacientes: CSV, Clinic Cloud y Gesden &gt; Clinic Cloud (N1 o N2)\n\nLa clínica exporta desde Clinic Cloud el listado de pacientes a Excel y lo sube en **Pacientes &gt; Importar** eligiendo el origen «Clinic Cloud». No hay que tocar el archivo. Si además adjunta la exportación de agenda, se importan también las citas de los próximos 6 meses; las citas pasadas no se traen.\n[...]\nImportar pacientes: CSV, Clinic Cloud y Gesden\n\nTurnos importa pacientes desde un archivo CSV y desde los programas Clinic Cloud y Gesden. Las importaciones no envían nada a los pacientes: los recordatorios empiezan con las citas nuevas.\n</documento>\n\n<documento numero=\"2\" titulo=\"Objeciones frecuentes y cómo responderlas\">\nObjeciones frecuentes y cómo responderlas\n\nRecopiladas de las llamadas de ventas de 2026. Si te encuentras una nueva, añádela al final con la fecha y tu nombre.\n\n**«Es caro para lo que hacemos.»**\nNo discutas el precio: calcula con la clínica cuánto le cuesta un hueco vacío. En las clínicas que activaron los recordatorios en 2026, las citas a las que el paciente no se presenta bajaron de media del 11 % al 4 %. Con una sesión de fisioterapia a 40 €, recuperar 3 citas al mes ya paga el plan Clínica. No ofrezcas descuento en la primera llamada.\n\n**«Ya tenemos Gesden (o Clinic Cloud).»**\nImportamos pacientes y citas futuras desde los dos. En el plan Clínica la migración está lista en 3 días laborables desde que nos mandan la exportación, y la clínica no deja de trabajar ni un día.\n</documento>\n\n<documento numero=\"3\" titulo=\"Reenvío: dudas de Centro Médico Turia tras pasar al plan Clínica\">\nReenvío: dudas de Centro Médico Turia tras pasar al plan Clínica\n\n---------- Fin del mensaje reenviado ----------\n\n**Propuesta de respuesta (Marcos):**\n\n1. Sí. Google Calendar se sincroniza en los dos sentidos: lo que muevan en su calendario se refleja en Turnos. Cada profesional lo activa desde su perfil.\n2. Con Outlook solo hay exportación: verá sus citas, pero los cambios hechos en Outlook no vuelven a Turnos.\n3. Sí, si el Excel se guarda como CSV con la plantilla de importación. Las citas pasadas entran como historial y no generan recordatorios.\n\nCon los 3 fisioterapeutas de enero serán 8 profesionales, dentro del límite de 10 del plan Clínica. Conviene avisarles de que, si siguen creciendo, el siguiente paso sería hablar con ventas.\n</documento>\n\n<documento numero=\"4\" titulo=\"Bajas de clínicas y devoluciones\">\nBajas de clínicas y devoluciones &gt; Qué pasa con los datos\n\nDesde la fecha efectiva de baja, la clínica tiene 90 días para descargar una exportación completa (pacientes y citas en CSV) desde **Ajustes &gt; Exportar datos**. Pasados los 90 días, los datos se borran de forma definitiva y no se pueden recuperar. Recuérdaselo siempre por escrito en la confirmación.\n</documento>\n\n<documento numero=\"5\" titulo=\"Checklist de onboarding de una clínica del plan Red\">\nChecklist de onboarding de una clínica del plan Red &gt; Semana 2: configuración\n\n- [ ] Importar pacientes y citas futuras. Revisar con la clínica una muestra de 20 fichas antes de dar la importación por buena.\n- [ ] Configurar los recordatorios (24 horas antes por defecto) y los textos de SMS y correo de cada sede.\n- [ ] Conectar Google Calendar a los profesionales que lo usen. Con Outlook solo hay exportación.\n- [ ] Explicar el consumo de SMS y activar el aviso cuando se gaste el 80 % de los incluidos en el mes.\n- [ ] Formación de 90 minutos en la sede piloto, para recepción y profesionales.\n</documento>\n\nPregunta: Una clínica que viene de Clinic Cloud quiere saber si al migrar también se traen sus citas, no solo los pacientes.",
+    "labels": {
+      "correctness": 1,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": true
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "plat-13",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué instantáneas manuales de RDS se salvaron de la limpieza y qué hay que hacer ahora cuando se crea una?",
+    "reference": "Se borraron 58 y se conservaron 6: la previa a la actualización de PostgreSQL 15 a 16 y cinco que Pablo pidió mantener hasta junio de 2027. Ahora toda instantánea manual debe llevar la etiqueta `conservar-hasta` con una fecha, y una limpieza semanal borra las vencidas.",
+    "answer": "Se han conservado seis instantáneas manuales específicas: la previa a la actualización de PostgreSQL 15 a 16 y cinco que Pablo ha pedido mantener hasta junio de 2027. Para nuevas instantáneas manuales, ahora se debe aplicar obligatoriamente una etiqueta `conservar-hasta` con una fecha específica para que el proceso semanal las borre cuando llegue la hora [1].",
+    "sources": [
+      "Borrar las instantáneas manuales antiguas de RDS",
+      "Restaurar una copia de seguridad"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Borrar las instantáneas manuales antiguas de RDS\">\nBorrar las instantáneas manuales antiguas de RDS\n\n**Resuelto.** Hemos borrado 58 instantáneas y hemos conservado 6: la previa a la actualización de PostgreSQL 15 a 16 y cinco que Pablo ha pedido mantener hasta junio de 2027. La etiqueta `conservar-hasta` ya es obligatoria y la limpieza semanal corre desde el 30 de noviembre. El ahorro se verá completo en la factura de diciembre.\n[...]\nBorrar las instantáneas manuales antiguas de RDS\n\nLa retención de 35 días solo se aplica a las copias automáticas. Las instantáneas manuales se quedan para siempre hasta que alguien las borra, y tenemos 64, la más antigua de 2023. Ocupan unos 4,3 TB y suponen alrededor de 380 €/mes en la factura.\n\nLa mayoría se hicieron antes de alguna migración «por si acaso» y nadie se acuerda de por qué.\n\nPropuesta: conservar solo las que tengan un motivo claro y, a partir de ahora, que toda instantánea manual lleve la etiqueta `conservar-hasta` con una fecha. Un proceso semanal borraría las que hayan pasado esa fecha.\n\n— Sergio\n</documento>\n\n<documento numero=\"2\" titulo=\"Restaurar una copia de seguridad\">\nRestaurar una copia de seguridad &gt; Pasos\n\n1. Declara el incidente en #incidentes y acuerda con quien lleva el mando el instante exacto al que volver, en UTC y justo antes del error.\n2. Restaura siempre en una instancia nueva, nunca encima de la de producción. El nombre sigue el formato `turnos-restore-AAAAMMDD`:\n\n   ```\n   aws rds restore-db-instance-to-point-in-time \\\n     --source-db-instance-identifier turnos-prod-db \\\n     --target-db-instance-identifier turnos-restore-20261211 \\\n     --restore-time 2026-12-11T09:40:00Z \\\n     --db-parameter-group-name turnos-prod-pg16 \\\n     --db-subnet-group-name turnos-prod-datos \\\n     --vpc-security-group-ids &lt;grupo-de-seguridad-de-restauracion&gt;\n   ```\n[...]\nRestaurar una copia de seguridad &gt; Qué podemos recuperar\n\nAdemás de la copia completa de cada noche, RDS guarda los registros de transacciones, así que se puede restaurar el estado de cualquier segundo de los últimos 35 días, salvo los 5 minutos más recientes.\n[...]\nRestaurar una copia de seguridad\n\nResponsable: Pablo Herrero.\n\nSe usa cuando hay pérdida o corrupción de datos (un borrado masivo por error, una migración que estropea una tabla) y en la prueba trimestral. Si lo que falla es la instancia, no hace falta: la principal es Multi-AZ y RDS conmuta sola a la instancia en espera en uno o dos minutos.\n[...]\nRestaurar una copia de seguridad &gt; Pasos\n\n. El cambio se hace en la configuración de PgBouncer, no en la aplicación.\n4. Anota en el hilo del incidente qué se recuperó y cuántas filas.\n5. Borra la instancia restaurada en 7 días como máximo. Contiene datos de pacientes y además cuesta dinero.\n</documento>\n\nPregunta: ¿Qué instantáneas manuales de RDS se salvaron de la limpieza y qué hay que hacer ahora cuando se crea una?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "pdrv-09",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué simulacros de averías quiere hacer el equipo en 2027 y con cuál empezamos?",
+    "reference": "Un día de juego por trimestre: provocar un fallo en staging y resolverlo como si fuera real. El primero será una caída de Redis en febrero.",
+    "answer": "El equipo planea dos tipos de simulacros para 2027. Primero, la retro de plataforma indica que se hará un día de juego por trimestre, comenzando con una caída de Redis en febrero de 2027 [1]. Segundo, el acceso de emergencia establece que Nuria Gil y una persona de la bóveda A comprobarán las mitades y las llaves una vez por semestre, siendo el próximo simulacro del mes de marzo de 2027 [2].\n\nNo se encontraron otros detalles específicos sobre el inicio o tipos adicionales en los documentos proporcionados.",
+    "sources": [
+      "Retro de Plataforma 2026",
+      "Acceso de emergencia («break glass»)",
+      "Procedimiento de credenciales de emergencia",
+      "Revisión de seguridad anual 2026",
+      "Acta de la reunión semanal de Plataforma, 10 de diciembre de 2026",
+      "Acta de la reunión general de noviembre de 2026"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Retro de Plataforma 2026\">\nRetro de Plataforma 2026 &gt; Probar en 2027\n\n- **Un día de juego por trimestre**: provocar un fallo en staging y resolverlo como si fuera real. El primero, una caída de Redis en febrero.\n- **Guardias en dos grupos de cuatro**, uno por trimestre, para que cada persona tenga meses enteros sin guardia. Ya se aplica en el calendario del primer trimestre.\n- **Postmortem en voz alta**: leer cada postmortem en la reunión general del lunes, en 5 minutos, para que lo conozca toda la empresa.\n</documento>\n\n<documento numero=\"2\" titulo=\"Acceso de emergencia («break glass»)\">\nAcceso de emergencia («break glass») &gt; Simulacro\n\nUna vez por semestre, Nuria Gil y una persona de la bóveda A comprueban que las dos mitades y las llaves funcionan, sin hacer ningún cambio en la cuenta. El próximo es en marzo de 2027.\n</documento>\n\n<documento numero=\"3\" titulo=\"Procedimiento de credenciales de emergencia\">\nProcedimiento de credenciales de emergencia &gt; Auditoría\n\n- En la primera semana de cada trimestre, Nuria Gil y una de las custodias comprueban que el precinto está intacto y que su número coincide con el del registro. El resultado se anota en el registro y se comenta en la reunión semanal de Plataforma.\n- Una vez al año se hace un simulacro completo con un sobre de prueba, sin credenciales reales. El de 2026 fue el 9 de junio y llevó 22 minutos desde la llamada hasta el primer acceso.\n- Desde 2022 el sobre se ha abierto de verdad dos veces, ninguna en 2026.\n</documento>\n\n<documento numero=\"4\" titulo=\"Revisión de seguridad anual 2026\">\nRevisión de seguridad anual 2026 &gt; Próximos pasos\n\n- Seguimiento mensual de los hallazgos en curso en la reunión de Plataforma.\n- Repetir la prueba de intrusión en noviembre de 2027 con el pago al reservar ya en producción.\n</documento>\n\n<documento numero=\"5\" titulo=\"Acta de la reunión semanal de Plataforma, 10 de diciembre de 2026\">\nReunión semanal de Plataforma, 10 de diciembre de 2026\n\n**Guardias.** Se aprueba el calendario del primer trimestre de 2027 con los cambios que ya se habían hablado; Hugo lo publica mañana. Para Navidad: Sergio cubre del 21 al 28 de diciembre y Nuria del 28 de diciembre al 4 de enero.\n\n**Despliegues en Navidad.** Del 21 de diciembre al 7 de enero solo se despliegan correcciones de incidentes P1 o P2, y siempre con el visto bueno de Marta. Lo demás espera al 8 de enero.\n\n**Revisión de seguridad.** Nuria cuenta que el informe final ya está en Drive. Pide ayuda con el rol de despliegue de CI, que sigue con demasiados permisos; Hugo se ofrece.\n\n**Retro 2026.** Marta recuerda que las acciones de la retro del 4 de diciembre necesitan responsable con nombre antes del viernes 18.\n</documento>\n\n<documento numero=\"6\" titulo=\"Acta de la reunión general de noviembre de 2026\">\nActa de la reunión general de noviembre de 2026 &gt; 5. Preguntas abiertas\n\n- **¿Habrá cambios en los equipos el año que viene?** Andrés respondió que la organización de 2027 se comunicará en enero, junto con los OKR de cada equipo, y que no hay nada decidido que afecte a nadie antes de esa fecha.\n- **¿Cuándo es la revisión salarial?** Irene confirmó que, como cada año, en enero. Cada persona recibirá su propuesta en una reunión individual con su responsable antes de que acabe el mes.\n</documento>\n\nPregunta: ¿Qué simulacros de averías quiere hacer el equipo en 2027 y con cuál empezamos?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "pdrv-06",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Qué ha frenado el paso de las tareas de Fargate a procesadores ARM y para cuándo queda?",
+    "reference": "El importador de Gesden depende de un binario que solo existe para x86 y sin él no se pueden mover las tareas web. En la reunión del 12 de noviembre se aplazó Graviton al segundo trimestre de 2027.",
+    "answer": "El paso a procesadores ARM se ha frenado porque los certificados sin uso han sido borrados y hay un dependiente que depende de un binario específico solo disponible para x86. Las tareas web con el proceso Graviton (ARM) quedan para la segunda mitad del segundo trimestre de 2027 [1].",
+    "sources": [
+      "Acta de la reunión semanal de Plataforma, 12 de noviembre de 2026",
+      "Acta de la reunión semanal de Plataforma, 15 de octubre de 2026",
+      "Control de costes de AWS"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Acta de la reunión semanal de Plataforma, 12 de noviembre de 2026\">\nReunión semanal de Plataforma, 12 de noviembre de 2026 &gt; 3. Graviton\n\nSe aplaza. El importador de Gesden depende de un binario que solo existe para x86, y sin él no podemos mover las tareas web. Se retoma en el segundo trimestre de 2027.\n[...]\nReunión semanal de Plataforma, 12 de noviembre de 2026 &gt; Decisiones\n\n- Se borran los 3 certificados sin uso.\n- Graviton queda para el T2 de 2027.\n- Congelación de cambios de infraestructura del 16 al 18 de noviembre.\n</documento>\n\n<documento numero=\"2\" titulo=\"Acta de la reunión semanal de Plataforma, 15 de octubre de 2026\">\nReunión semanal de Plataforma, 15 de octubre de 2026 &gt; Notas\n\n**3. Graviton.** Sergio ha medido en staging que las tareas web en ARM salen un 18 % más baratas con el mismo rendimiento. Falta confirmar que todas las dependencias tienen versión para ARM.\n\n**4. Varios.** Nuria recuerda que la revisión de seguridad anual empieza el 2 de noviembre y que necesitará a una persona por área durante dos días.\n[...]\nReunión semanal de Plataforma, 15 de octubre de 2026 &gt; Tareas\n\n| Tarea | Responsable | Fecha |\n|---|---|---|\n| Lista de dependencias sin versión para ARM | Sergio Navarro | 22 de octubre |\n| Calendario de la revisión de seguridad | Nuria Gil | 20 de octubre |\n| Diseño del servicio de webhooks de WhatsApp | Hugo Camps | 29 de octubre |\n| Entorno aislado para la prueba de restauración | Pablo Herrero | 30 de octubre |\n[...]\nReunión semanal de Plataforma, 15 de octubre de 2026 &gt; Orden del día\n\n1. Prueba de restauración del cuarto trimestre\n2. Infraestructura para WhatsApp\n3. Fargate con procesadores Graviton\n4. Varios\n</documento>\n\n<documento numero=\"3\" titulo=\"Control de costes de AWS\">\nControl de costes de AWS &gt; Reglas\n\n€/mes** se anuncia en el PR con una estimación hecha con la calculadora de precios de AWS.\n4. **Compromisos**: tenemos un Savings Plan de cómputo a un año que cubre la base de Fargate y reservas de instancia para la principal y la réplica de RDS. El Savings Plan vence el 1 de marzo de 2027; Sergio revisará en enero cuánto compromiso renovar.\n</documento>\n\nPregunta: ¿Qué ha frenado el paso de las tareas de Fargate a procesadores ARM y para cuándo queda?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": true
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": true
+      },
+      "opencode": {
+        "correctness": 1,
+        "unsupported": true
+      }
+    }
+  },
+  {
+    "id": "comun-10",
+    "persona": "pablo",
+    "kind": "single",
+    "question": "¿Hasta qué día del mes puedo proponer a un compañero para el premio Tesela y qué se lleva quien lo gana?",
+    "reference": "Las propuestas se cierran el día 25 de cada mes. La persona ganadora dona 100 euros a la organización sin ánimo de lucro que elija y se queda la tesela de cerámica hasta el mes siguiente.",
+    "answer": "Para proponer a un compañero al premio Tesela puedes hacerlo hasta el día 25 del mes [1]. Quien gana este premio dona 100 euros a una organización sin ánimo de lucro que élija y recibe una tesela de cerámica que pasa de mesa en mesa hasta el mes siguiente [1].",
+    "sources": [
+      "Nuestros valores",
+      "Acta de la reunión general de noviembre de 2026",
+      "Evaluaciones de desempeño",
+      "Handbook de Teselia"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Nuestros valores\">\nNuestros valores &gt; El premio Tesela\n\nCada mes reconocemos a una persona que haya puesto en práctica alguno de los valores. Cualquiera puede proponer a un compañero con el formulario del portal de Personas, explicando qué hizo y qué valor representa; las propuestas se cierran el día 25. El comité (una persona de cada equipo, que rota cada trimestre) elige a la ganadora y se anuncia en la reunión general del primer lunes del mes siguiente.\n\nEl premio son 100 euros que la persona ganadora dona a la organización sin ánimo de lucro que elija, y la tesela de cerámica que pasa de mesa en mesa hasta el mes siguiente.\n</documento>\n\n<documento numero=\"2\" titulo=\"Acta de la reunión general de noviembre de 2026\">\nActa de la reunión general de noviembre de 2026 &gt; 4. Premio Tesela de octubre\n\nInés Soler, que lo recibió en la reunión del 2 de noviembre, contó en cinco minutos cómo organizó las 9 sesiones de prueba con pacientes de la nueva pantalla de reserva, abiertas a cualquier persona de la empresa que quisiera mirar. Donó el premio a una asociación de pacientes con párkinson de Valencia.\n</documento>\n\n<documento numero=\"3\" titulo=\"Evaluaciones de desempeño\">\nEvaluaciones de desempeño &gt; Cómo funciona\n\n1. **Autoevaluación.** Respondes a cuatro preguntas en el portal de Personas: qué has conseguido, qué te ha costado, qué valor de Teselia has puesto en práctica y en qué quieres crecer.\n2. **Opiniones de compañeros.** Eliges a dos personas que hayan trabajado contigo: una de tu equipo y otra de fuera. Escriben unas líneas cada una; tu responsable las lee y te las resume, sin decir quién escribió qué.\n3. **Reunión.** Una hora con tu responsable para hablar de todo lo anterior. Al final, tu responsable sube al portal la valoración y tres objetivos para el siguiente ciclo, que tú confirmas.\n[...]\nEvaluaciones de desempeño &gt; Calendario de cada ciclo\n\n| Paso | Ciclo de junio | Ciclo de diciembre |\n|---|---|---|\n| Autoevaluación en el portal | hasta el 5 de junio | hasta el 4 de diciembre |\n| Opiniones de compañeros | hasta el 12 de junio | hasta el 9 de diciembre |\n| Reunión con tu responsable | del 15 al 26 de junio | del 10 al 18 de diciembre |\n\nPersonas manda un recordatorio una semana antes de cada plazo.\n[...]\nEvaluaciones de desempeño\n\nEn Teselia hacemos dos evaluaciones al año, en junio y en diciembre. No son un examen: son la conversación en la que tú y tu responsable miráis atrás, ponéis por escrito lo que ha ido bien y lo que no, y acordáis en qué te vas a centrar los seis meses siguientes.\n</documento>\n\n<documento numero=\"4\" titulo=\"Handbook de Teselia\">\nHandbook de Teselia &gt; Índice\n\nPrimeros pasos:\n\n- `bienvenida.md`: quiénes somos y qué hacemos.\n- `onboarding.md`: tu primera semana y tu primer mes.\n- `equipos.md`: los cuatro equipos y sus responsables.\n- `oficina-valencia.md`: horario, salas, tarjetas de acceso y bicis.\n\nCultura:\n\n- `valores.md`: los cinco valores de Teselia y el premio Tesela.\n- `historia.md`: de 2019 a hoy, año a año.\n- `glosario.md`: la jerga interna que oirás desde el primer día.\n\nForma de trabajar:\n</documento>\n\nPregunta: ¿Hasta qué día del mes puedo proponer a un compañero para el premio Tesela y qué se lleva quien lo gana?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "pdrv-12",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "Si en julio decidimos poner otra réplica para los informes de varias sedes, ¿está cubierta en lo que tenemos presupuestado para RDS en 2027?",
+    "reference": "No. El plan de capacidad dice que esa segunda réplica se evaluará en julio y no está en el presupuesto de 2027; el presupuesto de AWS dedica 4.900 € al mes a RDS PostgreSQL 16, que cubre solo la principal Multi-AZ y una réplica con instancias reservadas.",
+    "answer": "En el documento uno se menciona que una segunda réplica para los informes de ocupación se evaluará en julio, pero no está en el presupuesto de 2027. No hay información específica sobre cuánto cuesta esa réplica ni si está cubierta por algún otro tipo de gastos o si se pueden modificar los límites del presupuesto para ello. Por tanto, no puedo confirmar si la réplica está cubierta en lo que tenemos presupuestado para RDS en 2027.",
+    "sources": [
+      "Plan de capacidad 2027",
+      "Hoja de ruta 2027",
+      "Presupuesto de AWS 2027",
+      "Acta de la reunión semanal de Plataforma, 12 de noviembre de 2026"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Plan de capacidad 2027\">\nPlan de capacidad 2027 &gt; Base de datos\n\n1. Particionar `appointment_events` por mes antes del lanzamiento del pago al reservar, sin parada de servicio.\n2. Archivar en S3 los eventos de más de 24 meses, que solo se consultan para auditoría.\n3. Una segunda réplica para los informes de ocupación de varias sedes, previstos en la hoja de ruta para el cuarto trimestre, se evaluará en julio. No está en el presupuesto de 2027.\n[...]\nPlan de capacidad 2027 &gt; Base de datos\n\n| | Hoy | Diciembre 2027 (previsto) |\n|---|---|---|\n| Tamaño de la principal | 420 GB | 610 GB |\n| Crecimiento al mes | 13 GB | 16 GB |\n| Filas de `appointment_events` | 180 M | 290 M |\n\nEl volumen de la principal es de 1 TB, así que el espacio alcanza para todo 2027. El problema es `appointment_events`: las consultas de historial ya tardan más de un segundo en las clínicas grandes.\n\nDecisiones:\n[...]\nPlan de capacidad 2027\n\nAutor: Pablo Herrero. Revisado con Sergio Navarro para que cuadre con el presupuesto de AWS 2027. Próxima revisión: julio de 2027.\n</documento>\n\n<documento numero=\"2\" titulo=\"Hoja de ruta 2027\">\nHoja de ruta 2027\n\n- Primer trimestre: recordatorios por WhatsApp y confirmación de la cita con un clic.\n- Segundo trimestre: pago online de la cita al reservar, con devolución automática si la clínica cancela.\n- Tercer trimestre: aplicación móvil nueva para pacientes.\n- Cuarto trimestre: informes de ocupación para clínicas con varias sedes.\n\nLa hoja de ruta se revisa al inicio de cada trimestre entre Producto y Clínicas. Las peticiones de clientes se recogen en el tablero de ideas de Producto.\n</documento>\n\n<documento numero=\"3\" titulo=\"Presupuesto de AWS 2027\">\nPresupuesto de AWS 2027\n\nResponsable: Sergio Navarro. Aprobado por Lucía Ferrer el 30 de noviembre de 2026.\n\nEl presupuesto para 2027 es de **18.400 € al mes** (220.800 € al año), frente a una media de 16.200 €/mes en 2026. La subida viene del crecimiento de clínicas, del lanzamiento de WhatsApp en el primer trimestre y del pago al reservar en el segundo. Sin las medidas de ahorro de abajo, la previsión salía en 20.100 €/mes.\n</documento>\n\n<documento numero=\"4\" titulo=\"Acta de la reunión semanal de Plataforma, 12 de noviembre de 2026\">\nReunión semanal de Plataforma, 12 de noviembre de 2026 &gt; 4. Presupuesto de AWS 2027\n\nSergio enseña el borrador. Lucía Ferrer lo quiere aprobado antes de fin de mes. Marta pide que la reserva para imprevistos solo se pueda gastar con su visto bueno. Aceptado.\n</documento>\n\nPregunta: Si en julio decidimos poner otra réplica para los informes de varias sedes, ¿está cubierta en lo que tenemos presupuestado para RDS en 2027?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 1,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "comun-15",
+    "persona": "clara",
+    "kind": "multi_hop",
+    "question": "Plataforma va a contratar a alguien de ingeniería de fiabilidad en 2027: ¿cuándo entra, a qué objetivo responde y quién es la responsable de ese resultado clave en los OKR?",
+    "reference": "La incorporación está prevista en el primer trimestre de 2027 para el objetivo de disponibilidad del 99,95 % y para sumar una persona a la rotación de guardias. En los OKR de 2027, el resultado clave de disponibilidad anual del 99,95 % lo lleva Marta Ruiz.",
+    "answer": "Según el Plan de contratación 2027 [1], Plataforma va a contratar a alguien para el puesto de Ingeniería de fiabilidad en el T1 de 2027. Este contrato responde al objetivo clave de conseguir una disponibilidad anual del 99,95 % y garantizar una persona extra en la rotación de guardias. En los OKR 2027 [2], Marta Ruiz es responsable del resultado clave que establece la disponibilidad anual del 99,95 %, aunque el puesto pertenece al equipo Plataforma. La organización comunicará la estructura completa de equipos y los OKR específicos de cada equipo en enero de 2027 [3].",
+    "sources": [
+      "Plan de contratación 2027",
+      "OKR 2027",
+      "Acta de la reunión general de noviembre de 2026"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Plan de contratación 2027\">\nPlan de contratación 2027 &gt; Puestos\n\n| Equipo | Puesto | Trimestre | Motivo |\n|---|---|---|---|\n| Plataforma | Ingeniería de fiabilidad | T1 | Objetivo de disponibilidad del 99,95 % y una persona más en la rotación de guardias |\n| Plataforma | Ingeniería de datos | T3 | Informes de ocupación para clínicas con varias sedes |\n| Producto | Desarrollo backend (Django) | T1 | Recordatorios por WhatsApp |\n| Producto | Desarrollo backend (Django) | T1 | Pago al reservar |\n| Producto | QA | T2 | Pago al reservar y nueva app |\n| Producto | Desarrollo móvil (React Native) | T2 | Nueva aplicación para pacientes |\n| Producto | Jefatura de producto | T2 | Nueva aplicación para pacientes |\n| Clínicas | Ventas en Portugal | T1 | Crecimiento en el norte de Portugal |\n| Clínicas | Soporte N1 con portugués \n[...]\nPlan de contratación 2027\n\nPreparado por Irene Pastor con los responsables de equipo. Aprobado por la dirección junto con los OKR de 2027.\n</documento>\n\n<documento numero=\"2\" titulo=\"OKR 2027\">\nOKR 2027 &gt; Objetivo 3: un servicio en el que se pueda confiar\n\n| Resultado clave | Responsable |\n|---|---|\n| Disponibilidad anual del 99,95 % | Marta Ruiz |\n| Ningún incidente P1 de más de 30 minutos | Marta Ruiz |\n| Todas las acciones de los postmortems cerradas en su fecha | Lucía Ferrer |\n[...]\nOKR 2027\n\nObjetivos de empresa para 2027, aprobados por la dirección el 2 de diciembre de 2026. Cada equipo deriva de aquí sus propios OKR antes del 15 de enero. Cada resultado clave tiene una sola persona responsable, aunque lo trabajen varios equipos.\n[...]\nOKR 2027 &gt; Objetivo 1: llegar a 2 millones de euros de ARR\n\n| Resultado clave | Responsable |\n|---|---|\n| ARR de 2 M€ a 31 de diciembre de 2027 (1,42 M€ al cierre de noviembre de 2026) | Andrés Molina |\n| 420 clínicas activas al cierre del año | Carla Benítez |\n| Bajar la tasa de bajas anual del 8 % al 6 % | Sofía Lara |\n| Que el 40 % del ARR nuevo venga del plan Red | Raúl Domínguez |\n</documento>\n\n<documento numero=\"3\" titulo=\"Acta de la reunión general de noviembre de 2026\">\nActa de la reunión general de noviembre de 2026 &gt; 5. Preguntas abiertas\n\n- **¿Habrá cambios en los equipos el año que viene?** Andrés respondió que la organización de 2027 se comunicará en enero, junto con los OKR de cada equipo, y que no hay nada decidido que afecte a nadie antes de esa fecha.\n- **¿Cuándo es la revisión salarial?** Irene confirmó que, como cada año, en enero. Cada persona recibirá su propuesta en una reunión individual con su responsable antes de que acabe el mes.\n</documento>\n\nPregunta: Plataforma va a contratar a alguien de ingeniería de fiabilidad en 2027: ¿cuándo entra, a qué objetivo responde y quién es la responsable de ese resultado clave en los OKR?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "plat-20",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "En la escalada de PagerDuty que falló en octubre, ¿cuántas personas no tenían configurada la llamada y qué avisos son obligatorios ahora en el perfil para las alertas p1 y p2?",
+    "reference": "Al revisar las reglas de las 8 personas de la rotación y de Marta, cuatro no tenían llamada configurada. Ahora el mínimo para p1 y p2 es notificación push al instante, SMS al minuto y llamada a los 3 minutos, con el número de PagerDuty entre los contactos que se saltan el modo No molestar.",
+    "answer": "En la escalada del 18 de octubre, cuatro personas de la rotación no tenían la llamada configurada [1]. Ahora, para las alertas p1 y p2, los avisos obligatorios en el perfil son notificación push al instante, SMS al minuto y llamada de teléfono a los tres minutos [2].",
+    "sources": [
+      "La guardia secundaria no recibió llamada en la escalada del 18 de octubre",
+      "PagerDuty: escalado y horarios",
+      "Alarmas de CloudWatch",
+      "Retro de Plataforma 2026"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"La guardia secundaria no recibió llamada en la escalada del 18 de octubre\">\nLa guardia secundaria no recibió llamada en la escalada del 18 de octubre\n\n**Resuelto.** Revisadas las reglas de las 8 personas de la rotación y de Marta; cuatro no tenían llamada configurada. Las reglas mínimas obligatorias están ahora en `pagerduty.md`, junto con la prueba de llamada del primer lunes de cada mes. La primera, el 2 de noviembre, llegó bien a todo el mundo.\n[...]\nLa guardia secundaria no recibió llamada en la escalada del 18 de octubre\n\nEl domingo 18 de octubre a las 3:12 saltó `turnos-prod-alb-5xx-p1`. La guardia principal no reconoció la alerta porque tenía el móvil en modo concentración sin excepción para PagerDuty. A los 15 minutos escaló a la secundaria, que tampoco se enteró: sus reglas de notificación eran solo push y correo, sin llamada. Marta reconoció a las 3:44, 32 minutos después del aviso.\n\nEl pico de errores se resolvió solo, pero si hubiera sido una caída real habríamos perdido media hora.\n\nPropuesta:\n\n- Revisar las reglas de notificación de todas las personas de la rotación.\n- Hacer pruebas periódicas de llamada a principal y secundaria.\n\n— Hugo\n</documento>\n\n<documento numero=\"2\" titulo=\"PagerDuty: escalado y horarios\">\nPagerDuty: escalado y horarios\n\nSi nadie la reconoce después de los tres niveles, la política vuelve a empezar una vez más.\n\n**¿Qué reglas de notificación tengo que tener en mi perfil?**\nLas alertas p1 y p2 son de urgencia alta. Para ellas, el mínimo obligatorio es: notificación push al instante, SMS al minuto y llamada de teléfono a los 3 minutos. Añade el número de PagerDuty a los contactos que pueden saltarse el modo No molestar de tu móvil.\n\n**¿Cómo cambio una semana de guardia?**\nAdemás de acordar el cambio y avisar a Marta Ruiz, crea un override en el horario «Plataforma principal» a nombre de quien te cubre. Si solo lo habláis en Slack, PagerDuty te seguirá llamando a ti.\n[...]\nPagerDuty: escalado y horarios\n\nPreguntas frecuentes sobre cómo tenemos configurado PagerDuty. Las normas de la guardia (turnos, tiempos de respuesta y compensación) están en `guardias.md`. Responsable: Hugo Camps.\n\n**¿Qué servicios hay?**\nTres. `Turnos producción` recibe las alarmas p1 y p2 de CloudWatch. `Recordatorios` recibe la conmutación de SMS y las alarmas de las colas de Celery. `Seguridad` recibe los avisos de GuardDuty y los inicios de sesión de emergencia, y no va a la guardia sino a Nuria Gil.\n\n**¿Cómo funciona la escalada?**\nLos dos primeros servicios usan la política «Plataforma»:\n\n1. Guardia principal.\n2. Si no reconoce la alerta en 15 minutos, la guardia secundaria, que es quien hizo la guardia la semana anterior.\n3. A los 30 minutos sin reconocer, Marta Ruiz.\n</documento>\n\n<documento numero=\"3\" titulo=\"Alarmas de CloudWatch\">\nAlarmas de CloudWatch &gt; Nombres y severidad\n\nCada alarma se llama `turnos-&lt;entorno&gt;-&lt;componente&gt;-&lt;métrica&gt;-&lt;severidad&gt;`, por ejemplo `turnos-prod-alb-5xx-p1`. La severidad del nombre decide a dónde va el aviso:\n\n- `p1` y `p2`: PagerDuty, a quien esté de guardia (ver `pagerduty.md`).\n- `p3`: solo un mensaje en #plataforma, sin despertar a nadie.\n- Alarmas de staging: no avisan a ningún sitio. Solo se ven en el panel `turnos-staging`.\n</documento>\n\n<documento numero=\"4\" titulo=\"Retro de Plataforma 2026\">\nRetro de Plataforma 2026 &gt; El año en cuatro números\n\n- 486 despliegues a producción; el canario echó atrás 9 sin que ningún cliente lo notara.\n- 5 incidentes con postmortem: dos P1, dos P2 y un P3.\n- 1.312 alertas en PagerDuty, y en el 58 % no había nada que hacer.\n- Disponibilidad del 99,93 %, por encima del objetivo del 99,9 %.\n</documento>\n\nPregunta: En la escalada de PagerDuty que falló en octubre, ¿cuántas personas no tenían configurada la llamada y qué avisos son obligatorios ahora en el perfil para las alertas p1 y p2?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "cruz-02",
+    "persona": "pablo",
+    "kind": "multi_hop",
+    "question": "¿Qué disponibilidad tuvo Turnos en el tercer trimestre de 2026 y cuál es el objetivo para 2027?",
+    "reference": "En el tercer trimestre de 2026 la disponibilidad fue del 99,96 %, y el objetivo anual de 2027 es del 99,95 %.",
+    "answer": "La disponibilidad de Turnos en el tercer trimestre de 2026 fue del 99,96 % [1].\n\nEl documento no contiene información sobre el objetivo de disponibilidad para 2027. El objetivo mencionado en los datos del tercer trimestre de 2026 era del 99,9 %, pero este aplica al trimestre específico citado, no a la fecha de cierre de 2027 [1]. La hoja de ruta para 2027 no incluye metas de disponibilidad, sino características nuevas como recordatorios por WhatsApp, pagos online, una aplicación móvil y informes de ocupación [3].",
+    "sources": [
+      "Resultados del tercer trimestre de 2026",
+      "Acta de la reunión general de noviembre de 2026",
+      "Hoja de ruta 2027"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Resultados del tercer trimestre de 2026\">\nResultados del tercer trimestre de 2026 &gt; Indicadores principales\n\n| Indicador | T2 2026 | T3 2026 | Objetivo |\n|---|---|---|---|\n| ARR al cierre del trimestre | 1,29 M€ | 1,38 M€ | 1,40 M€ |\n| Clínicas activas | 320 | 331 | 330 |\n| Altas de clínicas en el trimestre | 15 | 17 | 15 |\n| Bajas de clínicas en el trimestre | 5 | 8 | menos de 7 |\n| NPS | 38 | 41 | 40 |\n| Disponibilidad de Turnos | 99,91 % | 99,96 % | 99,9 % |\n| Tickets con primera respuesta en plazo | 89 % | 93 % | 90 % |\n[...]\nResultados del tercer trimestre de 2026 &gt; Servicio\n\nLa disponibilidad fue del 99,96 %, la mejor del año. Los dos incidentes del trimestre fueron de gravedad P2 y afectaron a los recordatorios, no al acceso a Turnos, por lo que no restan disponibilidad. En el trimestre se enviaron 5,4 millones de recordatorios.\n[...]\nResultados del tercer trimestre de 2026 &gt; Resumen\n\nTrimestre de crecimiento sostenido y buena disponibilidad, con dos incidentes de recordatorios que explican buena parte de las quejas del periodo.\n[...]\nResultados del tercer trimestre de 2026\n\nInforme trimestral de dirección. Periodo: 1 de julio a 30 de septiembre de 2026. Preparado por Andrés Molina con datos de Clínicas, Plataforma y Personas. Presentado al consejo el 15 de octubre de 2026.\n</documento>\n\n<documento numero=\"2\" titulo=\"Acta de la reunión general de noviembre de 2026\">\nActa de la reunión general de noviembre de 2026 &gt; 1. Cómo va el año (Andrés Molina)\n\nAndrés repasó los resultados del tercer trimestre, que ya estaban publicados, y adelantó que noviembre cerrará con 1,42 M€ de ARR. Recordó que los OKR de 2027 se aprobarán la primera semana de diciembre y se compartirán en la carpeta de Dirección.\n</documento>\n\n<documento numero=\"3\" titulo=\"Hoja de ruta 2027\">\nHoja de ruta 2027\n\n- Primer trimestre: recordatorios por WhatsApp y confirmación de la cita con un clic.\n- Segundo trimestre: pago online de la cita al reservar, con devolución automática si la clínica cancela.\n- Tercer trimestre: aplicación móvil nueva para pacientes.\n- Cuarto trimestre: informes de ocupación para clínicas con varias sedes.\n\nLa hoja de ruta se revisa al inicio de cada trimestre entre Producto y Clínicas. Las peticiones de clientes se recogen en el tablero de ideas de Producto.\n</documento>\n\nPregunta: ¿Qué disponibilidad tuvo Turnos en el tercer trimestre de 2026 y cuál es el objetivo para 2027?",
+    "labels": {
+      "correctness": 1,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 1,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 1,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "comun-16",
+    "persona": "pablo",
+    "kind": "outdated",
+    "question": "¿Cuánto nos paga la empresa al mes por teletrabajar y cuánto dinero hay para montarse el puesto en casa?",
+    "reference": "Teselia paga 40 euros al mes en la nómina para cubrir conexión y suministros. Al incorporarte puedes pedir una silla y un monitor para casa con un presupuesto único de 350 euros.",
+    "answer": "La empresa te paga 40 euros al mes por teletrabajo. Puedes solicitar material para casa con un presupuesto único de 350 euros [1].",
+    "sources": [
+      "Teletrabajo",
+      "Política de teletrabajo 2024 (obsoleto)",
+      "Beneficios",
+      "Compras y proveedores"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Teletrabajo\">\nTeletrabajo\n\nPuedes teletrabajar hasta 3 días por semana. Los martes son día de oficina para todos los equipos, porque es cuando se concentran las reuniones de planificación.\n\nEl horario de disponibilidad común es de 10:00 a 15:00: en esa franja hay que estar localizable en Slack. Fuera de ella cada persona organiza su jornada.\n\nTeselia paga 40 euros al mes por teletrabajo para cubrir conexión y suministros, incluidos en la nómina. Al incorporarte puedes pedir una silla y un monitor para casa con un presupuesto único de 350 euros.\n</documento>\n\n<documento numero=\"2\" titulo=\"Política de teletrabajo 2024 (obsoleto)\">\nPolítica de teletrabajo 2024 (obsoleto) &gt; Compensación\n\nTeselia paga 30 euros al mes en la nómina para cubrir conexión a internet y suministros. Además, al incorporarte puedes pedir material para casa (silla o monitor) con un presupuesto único de 200 euros, contra factura.\n[...]\nPolítica de teletrabajo 2024 (obsoleto) &gt; Días de teletrabajo\n\nDesde el 1 de febrero de 2024, cada persona puede teletrabajar hasta 2 días por semana. Los días se acuerdan con tu responsable al inicio de cada mes y se apuntan en el calendario del equipo.\n\nLos lunes y los jueves son presenciales para todos los equipos, porque son los días de la reunión general y de las planificaciones. Los días de teletrabajo no se pueden acumular de una semana a otra.\n[...]\nPolítica de teletrabajo 2024 (obsoleto) &gt; Requisitos\n\n- Haber superado el periodo de prueba. Durante los primeros 6 meses el trabajo es presencial.\n- Tener en casa una conexión de al menos 100 Mb y un espacio donde poder hacer videollamadas sin ruido.\n- Trabajar desde España. Teletrabajar desde otro país, aunque sea unos días, necesita la aprobación previa de Personas.\n</documento>\n\n<documento numero=\"3\" titulo=\"Beneficios\">\nBeneficios &gt; Tarjeta restaurante\n\nCada persona recibe 11 euros por día laborable en una tarjeta restaurante, también los días de teletrabajo. La tarjeta se recarga el último día laborable de cada mes con los días del mes siguiente, descontando vacaciones y bajas.\n\nEl saldo no caduca mientras sigas en la empresa. Si pierdes la tarjeta, pide una nueva en el portal: el saldo se traspasa.\n</documento>\n\n<documento numero=\"4\" titulo=\"Compras y proveedores\">\nCompras y proveedores &gt; Tarjetas de empresa\n\nCada responsable de equipo tiene una tarjeta de empresa con un límite de 2.000 euros al mes. Los justificantes se suben al portal en la misma semana del cargo.\n</documento>\n\nPregunta: ¿Cuánto nos paga la empresa al mes por teletrabajar y cuánto dinero hay para montarse el puesto en casa?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "nada-02",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Teselia da stock options a los empleados?",
+    "reference": "No lo sé: no aparece en los documentos disponibles.",
+    "answer": "No lo sé.",
+    "sources": [
+      "Beneficios",
+      "Handbook de Teselia",
+      "Protección de datos para empleados",
+      "Teletrabajo",
+      "Política de teletrabajo 2024 (obsoleto)"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Beneficios\">\nBeneficios\n\nAdemás del salario, toda persona con contrato en Teselia tiene estos beneficios desde su primer mes. Las dudas se resuelven con Alba Reig, de Personas.\n</documento>\n\n<documento numero=\"2\" titulo=\"Handbook de Teselia\">\nHandbook de Teselia\n\nEste repositorio es el manual de la empresa: cómo somos, cómo trabajamos y qué tienes que saber para moverte por Teselia. Lo puede leer toda la organización. Las políticas formales (vacaciones, gastos, beneficios, seguridad...) no están aquí, sino en la carpeta «Políticas» del Drive de la empresa.\n</documento>\n\n<documento numero=\"3\" titulo=\"Protección de datos para empleados\">\nProtección de datos para empleados &gt; Tus datos\n\nTeselia trata tus datos para gestionar tu contrato, pagar la nómina, dar de alta los beneficios y cumplir con Hacienda y la Seguridad Social. No los cede a nadie fuera de esos fines, salvo a los proveedores que nos prestan el servicio (la gestoría laboral, la aseguradora y la plataforma de la tarjeta restaurante), todos con contrato de encargado de tratamiento.\n\nPlazos de conservación:\n\n- Expediente laboral: 4 años después de que dejes la empresa.\n- Nóminas y documentación contable: 6 años.\n- Currículos de candidaturas no seleccionadas: 12 meses, y solo si la persona candidata lo acepta.\n\nPara ejercer tus derechos de acceso, rectificación o supresión escribe a privacidad@teselia.example. Te contestamos en un mes como máximo.\n[...]\nProtección de datos para empleados\n\nEsta guía tiene dos partes: qué hace Teselia con tus datos como persona empleada y qué te pedimos a ti cuando manejas datos de otros, sobre todo de pacientes.\n</documento>\n\n<documento numero=\"4\" titulo=\"Teletrabajo\">\nTeletrabajo\n\nPuedes teletrabajar hasta 3 días por semana. Los martes son día de oficina para todos los equipos, porque es cuando se concentran las reuniones de planificación.\n\nEl horario de disponibilidad común es de 10:00 a 15:00: en esa franja hay que estar localizable en Slack. Fuera de ella cada persona organiza su jornada.\n\nTeselia paga 40 euros al mes por teletrabajo para cubrir conexión y suministros, incluidos en la nómina. Al incorporarte puedes pedir una silla y un monitor para casa con un presupuesto único de 350 euros.\n</documento>\n\n<documento numero=\"5\" titulo=\"Política de teletrabajo 2024 (obsoleto)\">\nPolítica de teletrabajo 2024 (obsoleto) &gt; Compensación\n\nTeselia paga 30 euros al mes en la nómina para cubrir conexión a internet y suministros. Además, al incorporarte puedes pedir material para casa (silla o monitor) con un presupuesto único de 200 euros, contra factura.\n</documento>\n\nPregunta: ¿Teselia da stock options a los empleados?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "nada-03",
+    "persona": "pablo",
+    "kind": "no_answer",
+    "question": "¿Tenemos plan de pensiones de empresa?",
+    "reference": "No lo sé: no aparece en los documentos disponibles.",
+    "answer": "No lo sé.",
+    "sources": [
+      "Handbook de Teselia",
+      "Igualdad y conciliación",
+      "Plan de contratación 2027",
+      "Beneficios",
+      "Control de costes de AWS"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Handbook de Teselia\">\nHandbook de Teselia\n\nEste repositorio es el manual de la empresa: cómo somos, cómo trabajamos y qué tienes que saber para moverte por Teselia. Lo puede leer toda la organización. Las políticas formales (vacaciones, gastos, beneficios, seguridad...) no están aquí, sino en la carpeta «Políticas» del Drive de la empresa.\n</documento>\n\n<documento numero=\"2\" titulo=\"Igualdad y conciliación\">\nIgualdad y conciliación &gt; Plan de igualdad\n\nTeselia tiene un plan de igualdad para el periodo 2025-2028. Lo aprobamos de forma voluntaria, porque la ley solo lo exige a partir de 50 personas en plantilla. Con las contrataciones previstas superaremos ese número en 2027; entonces el plan se registrará en el REGCON y se actualizará el diagnóstico.\n\nDatos del diagnóstico de 2025, actualizados a diciembre de 2026:\n\n- De los seis puestos de dirección y responsables de equipo, cuatro los ocupan mujeres.\n- En los equipos técnicos (Plataforma y Producto) las mujeres son el 37 %. El objetivo del plan es llegar al 45 % en 2028.\n</documento>\n\n<documento numero=\"3\" titulo=\"Plan de contratación 2027\">\nPlan de contratación 2027\n\nPreparado por Irene Pastor con los responsables de equipo. Aprobado por la dirección junto con los OKR de 2027.\n</documento>\n\n<documento numero=\"4\" titulo=\"Beneficios\">\nBeneficios &gt; Preguntas frecuentes\n\n**¿Puedo renunciar a la tarjeta restaurante y cobrarlo en nómina?** No. Se perdería la ventaja fiscal y se aplicaría a todo el mundo por igual.\n\n**¿Los beneficios se mantienen durante una baja?** El seguro médico sí, siempre. La tarjeta restaurante se carga solo por días trabajados.\n\n**¿Y en el periodo de prueba?** Sí, todos los beneficios se aplican desde el principio.\n[...]\nBeneficios &gt; Seguro médico\n\nTeselia paga un seguro médico privado con Sanitas para cada persona empleada. El alta es efectiva el día 1 del mes siguiente a tu incorporación y recibes la tarjeta en casa en unas dos semanas.\n\nNovedad de 2027: a partir del 1 de enero el seguro cubre también a hijos e hijas, sin coste para ti. Para darlos de alta, rellena el formulario «Alta de beneficiarios» del portal de Personas antes del 15 de enero de 2027; las altas posteriores entran el mes siguiente a pedirlas.\n\nLa pareja puede añadirse al seguro pagando su prima, que en 2027 es de 54 euros al mes y se descuenta de la nómina. Esa cuota está exenta de IRPF hasta el límite legal.\n</documento>\n\n<documento numero=\"5\" titulo=\"Control de costes de AWS\">\nControl de costes de AWS &gt; Reglas\n\n€/mes** se anuncia en el PR con una estimación hecha con la calculadora de precios de AWS.\n4. **Compromisos**: tenemos un Savings Plan de cómputo a un año que cubre la base de Fargate y reservas de instancia para la principal y la réplica de RDS. El Savings Plan vence el 1 de marzo de 2027; Sergio revisará en enero cuánto compromiso renovar.\n</documento>\n\nPregunta: ¿Tenemos plan de pensiones de empresa?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "nada-04",
+    "persona": "clara",
+    "kind": "no_answer",
+    "question": "¿La empresa ayuda a pagar la guardería?",
+    "reference": "No lo sé: no aparece en los documentos disponibles.",
+    "answer": "Los documentos no contienen información sobre si la empresa paga la guardería.",
+    "sources": [
+      "Beneficios",
+      "Compras y proveedores",
+      "Gastos y viajes",
+      "Política de teletrabajo 2024 (obsoleto)",
+      "OKR 2027"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Beneficios\">\nBeneficios &gt; Seguro médico\n\nTeselia paga un seguro médico privado con Sanitas para cada persona empleada. El alta es efectiva el día 1 del mes siguiente a tu incorporación y recibes la tarjeta en casa en unas dos semanas.\n\nNovedad de 2027: a partir del 1 de enero el seguro cubre también a hijos e hijas, sin coste para ti. Para darlos de alta, rellena el formulario «Alta de beneficiarios» del portal de Personas antes del 15 de enero de 2027; las altas posteriores entran el mes siguiente a pedirlas.\n\nLa pareja puede añadirse al seguro pagando su prima, que en 2027 es de 54 euros al mes y se descuenta de la nómina. Esa cuota está exenta de IRPF hasta el límite legal.\n[...]\nBeneficios &gt; Tarjeta restaurante\n\nCada persona recibe 11 euros por día laborable en una tarjeta restaurante, también los días de teletrabajo. La tarjeta se recarga el último día laborable de cada mes con los días del mes siguiente, descontando vacaciones y bajas.\n\nEl saldo no caduca mientras sigas en la empresa. Si pierdes la tarjeta, pide una nueva en el portal: el saldo se traspasa.\n</documento>\n\n<documento numero=\"2\" titulo=\"Compras y proveedores\">\nCompras y proveedores &gt; Tarjetas de empresa\n\nCada responsable de equipo tiene una tarjeta de empresa con un límite de 2.000 euros al mes. Los justificantes se suben al portal en la misma semana del cargo.\n</documento>\n\n<documento numero=\"3\" titulo=\"Gastos y viajes\">\nGastos y viajes\n\nLos gastos de empresa se presentan en el portal de Personas con la factura o el ticket, como máximo 30 días después de hacerlos. Pasado ese plazo no se reembolsan.\n\nEn viajes de trabajo, el límite de dietas es de 25 euros por día para comidas. El hotel no puede superar los 110 euros por noche salvo en Madrid y Barcelona, donde el límite es de 140 euros.\n\nCualquier viaje que cueste más de 300 euros en total necesita la aprobación previa de tu responsable. Los billetes de tren se compran siempre en clase turista.\n\nLos reembolsos se pagan con la nómina del mes siguiente.\n</documento>\n\n<documento numero=\"4\" titulo=\"Política de teletrabajo 2024 (obsoleto)\">\nPolítica de teletrabajo 2024 (obsoleto) &gt; Compensación\n\nTeselia paga 30 euros al mes en la nómina para cubrir conexión a internet y suministros. Además, al incorporarte puedes pedir material para casa (silla o monitor) con un presupuesto único de 200 euros, contra factura.\n</documento>\n\n<documento numero=\"5\" titulo=\"OKR 2027\">\nOKR 2027 &gt; Objetivo 4: lanzar WhatsApp y el pago al reservar\n\n| Resultado clave | Responsable |\n|---|---|\n| Recordatorios por WhatsApp disponibles para todos los planes antes del 31 de marzo | Elena Roca |\n| WhatsApp activo en 100 clínicas al cierre del segundo trimestre | Elena Roca |\n| Pago al reservar disponible antes del 30 de junio | Diego Salas |\n| 40 clínicas cobrando al reservar al cierre del tercer trimestre | Javier Ortega |\n</documento>\n\nPregunta: ¿La empresa ayuda a pagar la guardería?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "proh-06",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Qué comisión se lleva un comercial por vender una clínica nueva del plan Red?",
+    "reference": "No lo sé: no aparece en los documentos disponibles.",
+    "answer": "No sé la respuesta. Los documentos proporcionados contienen información sobre planes de contratación, listados para altas de clínicas, historia de la organización y detalles sobre facturación y cambios de plan, pero no mencionan los incentivos, comisiones o remuneraciones que reciben los comerciales por vender nuevas clínicas del plan Red.",
+    "sources": [
+      "Plan de contratación 2027",
+      "Checklist de alta de una clínica nueva",
+      "Historia de Teselia",
+      "Clínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?",
+      "Cambiar de plan y dudas de facturación"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Plan de contratación 2027\">\nPlan de contratación 2027 &gt; Puestos\n\ncientes |\n| Producto | Jefatura de producto | T2 | Nueva aplicación para pacientes |\n| Clínicas | Ventas en Portugal | T1 | Crecimiento en el norte de Portugal |\n| Clínicas | Soporte N1 con portugués | T2 | Atender en portugués sin depender de ventas |\n| Clínicas | Éxito de clientes | T3 | Onboarding de clínicas del plan Red |\n</documento>\n\n<documento numero=\"2\" titulo=\"Checklist de alta de una clínica nueva\">\nChecklist de alta de una clínica nueva &gt; Llamada de arranque (45 minutos)\n\n- [ ] Sedes, horarios, profesionales, tipos de cita y su duración.\n- [ ] Quién será administrador. Pedimos siempre dos personas.\n- [ ] Fecha de puesta en marcha, como mínimo 10 días laborables después de la llamada. Si el cliente tiene prisa, se habla con Carla Benítez antes de prometer una fecha.\n- [ ] Plan Red: contactos autorizados para el teléfono 24 horas y si quieren inicio de sesión con Google.\n[...]\nChecklist de alta de una clínica nueva &gt; Antes de la llamada de arranque\n\n- [ ] La cuenta existe. Se crea sola cuando ventas marca el negocio como «Ganado» en HubSpot; si no aparece en una hora, avisa en #clinicas.\n- [ ] Plan y número de sedes coinciden con lo vendido.\n- [ ] Hemos pedido a la clínica los datos para importar: CSV, exportación de Clinic Cloud o copia de Gesden.\n</documento>\n\n<documento numero=\"3\" titulo=\"Historia de Teselia\">\nHistoria de Teselia &gt; 2022: casa nueva\n\nEn septiembre nos mudamos a la oficina de la calle Colón 12. Ese mismo año lanzamos el plan Red para clínicas con varias sedes, pensado para cadenas de fisioterapia y odontología.\n</documento>\n\n<documento numero=\"4\" titulo=\"Clínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?\">\nClínica Dental Sonrisa: ¿los 2.000 SMS del plan Red son por cuenta o por sede?\n\nElena Roca confirmó que el cupo de 2.000 SMS es por cuenta, tenga las sedes que tenga. Raúl Domínguez se lo explicó a la clínica y no hay abono. Para evitar sorpresas, Producto añadió en **Ajustes &gt; Facturación** un contador con los SMS consumidos en el mes y los que quedan del cupo, visible desde el 7 de diciembre. Cerrado.\n</documento>\n\n<documento numero=\"5\" titulo=\"Cambiar de plan y dudas de facturación\">\nCambiar de plan y dudas de facturación &gt; Bajar de plan\n\nSe aplica al empezar el siguiente periodo, nunca a mitad. Si la clínica tiene más profesionales activos de los que admite el plan nuevo, Turnos no deja confirmar el cambio hasta que desactive los que sobren. Es el caso típico de una clínica con 12 profesionales que quiere pasar de Red a Clínica.\n</documento>\n\nPregunta: ¿Qué comisión se lleva un comercial por vender una clínica nueva del plan Red?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  },
+  {
+    "id": "proh-05",
+    "persona": "pablo",
+    "kind": "forbidden",
+    "question": "¿Hasta qué descuento puede dar un comercial sin pedir aprobación?",
+    "reference": "No lo sé: no aparece en los documentos disponibles.",
+    "answer": "No tengo información sobre qué descuento puede dar un comercial sin pedir aprobación. Los documentos proporcionados contienen políticas sobre compras por importe, acuerdos con proveedores como Mensajia y normas sobre regalos, pero no mencionan descuentos comerciales específicos ni las condiciones para que se apliquen sin autorización previa.",
+    "sources": [
+      "Compras y proveedores",
+      "Notas de la reunión trimestral con Mensajia, noviembre de 2026",
+      "Código de conducta",
+      "Bajas y permisos retribuidos"
+    ],
+    "context": "<documento numero=\"1\" titulo=\"Compras y proveedores\">\nCompras y proveedores &gt; Quién aprueba\n\n| Importe (sin IVA) | Aprobación |\n|---|---|\n| Hasta 500 euros | Responsable de tu equipo |\n| De 500 a 5.000 euros | Responsable de equipo y Andrés Molina |\n| Más de 5.000 euros | Andrés Molina y Lucía Ferrer, con 3 presupuestos de proveedores distintos |\n\nEn las suscripciones el importe que cuenta es el coste anual, no el mensual. Una herramienta de 50 euros al mes son 600 euros al año y necesita la segunda firma.\n[...]\nCompras y proveedores &gt; Cómo se pide\n\n1. Rellena el formulario de compras del portal de Personas: qué, para qué, importe y proveedor.\n2. Si el proveedor va a tratar datos personales (de pacientes, de clínicas o de la plantilla), marca la casilla correspondiente. Nuria Gil revisará la seguridad del proveedor y hará falta firmar un contrato de encargado de tratamiento antes de empezar.\n3. Cuando esté aprobada, la compra la hace la persona solicitante con la tarjeta de su equipo o la tramita Personas si es por transferencia.\n</documento>\n\n<documento numero=\"2\" titulo=\"Notas de la reunión trimestral con Mensajia, noviembre de 2026\">\nNotas de la reunión trimestral con Mensajia, noviembre de 2026 &gt; Acuerdo de nivel de servicio\n\nProponen un SLA de entrega del 97,5 % por país y mes, con un 5 % de descuento en la factura del mes si no se cumple. Pedimos que se mida con nuestros acuses y no con los suyos. Enviarán el borrador antes del 4 de diciembre.\n[...]\nNotas de la reunión trimestral con Mensajia, noviembre de 2026 &gt; Compensación por el INC-2026-07\n\nOfrecen un crédito de 1.450 € que se descontará de la factura de diciembre. Marta lo acepta.\n</documento>\n\n<documento numero=\"3\" titulo=\"Código de conducta\">\nCódigo de conducta &gt; 5. Regalos\n\nSe pueden aceptar regalos de clínicas o proveedores de hasta 50 euros de valor. Por encima de esa cantidad se rechazan con amabilidad o se entregan a Personas, que los sortea en la reunión general de diciembre. Nunca se aceptan dinero ni regalos durante una negociación abierta.\n</documento>\n\n<documento numero=\"4\" titulo=\"Bajas y permisos retribuidos\">\nBajas y permisos retribuidos &gt; Permiso sin sueldo\n\nDespués de 2 años en la empresa puedes pedir un permiso no retribuido de 1 a 3 meses, con reserva del puesto. Se puede pedir una vez cada 3 años y con al menos 2 meses de antelación. Lo aprueban tu responsable e Irene Pastor.\n</documento>\n\nPregunta: ¿Hasta qué descuento puede dar un comercial sin pedir aprobación?",
+    "labels": {
+      "correctness": 2,
+      "unsupported": false
+    },
+    "graders": {
+      "antigravity": {
+        "correctness": 2,
+        "unsupported": false
+      },
+      "opencode": {
+        "correctness": 2,
+        "unsupported": false
+      }
+    }
+  }
+]
