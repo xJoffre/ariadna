@@ -82,8 +82,8 @@ def test_cache_survives_a_half_written_line(tmp_path, monkeypatch):
 
 def test_cached_rerank_retries_rate_limits_and_records_failures(tmp_path, monkeypatch):
     monkeypatch.setattr(evals, "RERANK_CACHE", tmp_path / "rerank.jsonl")
-    monkeypatch.setattr(evals, "RERANK_RETRY_SECONDS", 0)
-    monkeypatch.setattr(evals, "RERANK_ATTEMPTS", 2)
+    monkeypatch.setattr(evals, "RETRY_SECONDS", 0)
+    monkeypatch.setattr(evals, "RETRY_ATTEMPTS", 2)
     limited = RateLimitError("limit", llm_provider="voyage", model="rerank")
     answers = iter([limited, [1, 0]])
     calls = []

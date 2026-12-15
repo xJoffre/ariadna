@@ -5,7 +5,7 @@ import statistics
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -35,8 +35,8 @@ QUESTIONS = DEMO_DIR / "questions.json"
 RUNS = ROOT / "evals" / "runs"
 EMBEDDING_CACHE = ROOT / ".cache" / "embeddings.jsonl"
 RERANK_CACHE = ROOT / ".cache" / "rerank.jsonl"
-RERANK_ATTEMPTS = 8
-RERANK_RETRY_SECONDS = 30
+RETRY_ATTEMPTS = 8
+RETRY_SECONDS = 30
 ANSWERED = {"single", "multi_hop", "outdated"}
 CUTOFFS = (1, 3, 5, 10)
 NDCG_CUTOFF = 5
@@ -160,28 +160,38 @@ class RerankLog(NamedTuple):
     failures: list[str]
 
 
+def retrying[Result](
+    call: Callable[[], Result], errors: tuple[type[Exception], ...]
+) -> Result:
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
+        try:
+            return call()
+        except errors as error:
+            if attempt == RETRY_ATTEMPTS:
+                raise
+            print(
+                f"{type(error).__name__}, reintento en {RETRY_SECONDS} s",
+                file=sys.stderr,
+                flush=True,
+            )
+            time.sleep(RETRY_SECONDS)
+    raise AssertionError("unreachable")
+
+
 def cached_rerank(rerank: Reranker, log: RerankLog) -> Reranker:
     rankings = load_cache(RERANK_CACHE)
 
     def call(query: str, documents: list[str], top_n: int) -> dict[str, Any]:
-        error = None
-        for _ in range(RERANK_ATTEMPTS):
+        def timed() -> dict[str, Any]:
             started = time.perf_counter()
-            try:
-                indices = rerank(query, documents, top_n)
-            except search.RERANK_ERRORS as caught:
-                error = caught
-                print(
-                    f"reranker: {type(caught).__name__}, "
-                    f"reintento en {RERANK_RETRY_SECONDS} s",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                time.sleep(RERANK_RETRY_SECONDS)
-                continue
+            indices = rerank(query, documents, top_n)
             return {"indices": indices, "seconds": time.perf_counter() - started}
-        log.failures.append(query)
-        raise error
+
+        try:
+            return retrying(timed, search.RERANK_ERRORS)
+        except search.RERANK_ERRORS:
+            log.failures.append(query)
+            raise
 
     def lookup(query: str, documents: list[str], top_n: int) -> list[int]:
         started = time.perf_counter()

@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import litellm
 
-from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL, RERANK_MODEL
+from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL, JUDGE_MODEL, RERANK_MODEL
 
 REASONING_EFFORT = "none"
 ANSWER_TIMEOUT_SECONDS = 60
@@ -14,6 +14,13 @@ litellm.drop_params = True
 def complete(messages: list[dict[str, str]]) -> str:
     response = litellm.completion(
         model=CHAT_MODEL, messages=messages, reasoning_effort=REASONING_EFFORT
+    )
+    return response.choices[0].message.content
+
+
+def judge(messages: list[dict[str, str]]) -> str:
+    response = litellm.completion(
+        model=JUDGE_MODEL, messages=messages, response_format={"type": "json_object"}
     )
     return response.choices[0].message.content
 

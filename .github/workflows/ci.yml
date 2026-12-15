@@ -70,6 +70,7 @@ jobs:
           GOOGLE_REDIRECT_URI: unused
           GOOGLE_WEBHOOK_URL: unused
           RERANK_MODEL: unused
+          JUDGE_MODEL: unused
         run: |
           export CREDENTIALS_KEY=$(uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
           uv run python -m ariadna.accounts_db
