@@ -1,7 +1,7 @@
 import json
 import secrets
 from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from ariadna import (
     accounts,
+    actions,
     agent,
     audit_db,
     chat,
@@ -48,7 +49,10 @@ STATUS_BY_REASON = {
     "invalid_signature": 401,
     "no_organization_selected": 409,
     "rate_limited": 429,
+    "action_not_found": 404,
+    "action_not_pending": 409,
 }
+WRITE_TOOLS: dict[str, actions.Executor] = {}
 
 
 @asynccontextmanager
@@ -332,12 +336,18 @@ def search_documents(
     return hits
 
 
+@contextmanager
+def scoped_connection(context: Context) -> Iterator[Connection]:
+    with (
+        pool.connection() as connection,
+        organization_scope(connection, context.organization_id),
+    ):
+        yield connection
+
+
 def agent_tools(context: Context) -> tuple[agent.Searcher, agent.Reader]:
     def search_more(query: str) -> list[search.Hit]:
-        with (
-            pool.connection() as connection,
-            organization_scope(connection, context.organization_id),
-        ):
+        with scoped_connection(context) as connection:
             hits = search.search(connection, context, query, chat.TOP_K)
             audit_db.record(
                 connection,
@@ -349,10 +359,7 @@ def agent_tools(context: Context) -> tuple[agent.Searcher, agent.Reader]:
             return hits
 
     def read(document_id: UUID) -> str:
-        with (
-            pool.connection() as connection,
-            organization_scope(connection, context.organization_id),
-        ):
+        with scoped_connection(context) as connection:
             return index_db.document_content(connection, document_id)
 
     return search_more, read
@@ -380,3 +387,24 @@ def ask(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.get("/actions")
+def list_actions(
+    context: CurrentContext, connection: OrganizationDatabase
+) -> list[actions.Action]:
+    return actions.mine(connection, context)
+
+
+@app.post("/actions/{action_id}/approve")
+def approve_action(action_id: UUID, context: CurrentContext) -> actions.Action:
+    return actions.approve(
+        lambda: scoped_connection(context), context, action_id, WRITE_TOOLS
+    )
+
+
+@app.post("/actions/{action_id}/reject")
+def reject_action(
+    action_id: UUID, context: CurrentContext, connection: OrganizationDatabase
+) -> actions.Action:
+    return actions.reject(connection, context, action_id)

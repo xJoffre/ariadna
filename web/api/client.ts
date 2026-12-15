@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
+  Action,
   CallbackParams,
   ChatEvent,
   ChatQuestion,
@@ -72,6 +73,11 @@ export type healthResponse403 = {
   status: 403
 }
 
+export type healthResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type healthResponse409 = {
   data: Denied
   status: 409
@@ -85,7 +91,7 @@ export type healthResponse429 = {
 export type healthResponseSuccess = (healthResponse200) & {
   headers: Headers;
 };
-export type healthResponseError = (healthResponse400 | healthResponse401 | healthResponse403 | healthResponse409 | healthResponse429) & {
+export type healthResponseError = (healthResponse400 | healthResponse401 | healthResponse403 | healthResponse404 | healthResponse409 | healthResponse429) & {
   headers: Headers;
 };
 
@@ -135,6 +141,11 @@ export type loginResponse403 = {
   status: 403
 }
 
+export type loginResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type loginResponse409 = {
   data: Denied
   status: 409
@@ -148,7 +159,7 @@ export type loginResponse429 = {
 export type loginResponseSuccess = (loginResponse200) & {
   headers: Headers;
 };
-export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse409 | loginResponse429) & {
+export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse404 | loginResponse409 | loginResponse429) & {
   headers: Headers;
 };
 
@@ -198,6 +209,11 @@ export type callbackResponse403 = {
   status: 403
 }
 
+export type callbackResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type callbackResponse409 = {
   data: Denied
   status: 409
@@ -216,7 +232,7 @@ export type callbackResponse429 = {
 export type callbackResponseSuccess = (callbackResponse200) & {
   headers: Headers;
 };
-export type callbackResponseError = (callbackResponse400 | callbackResponse401 | callbackResponse403 | callbackResponse409 | callbackResponse422 | callbackResponse429) & {
+export type callbackResponseError = (callbackResponse400 | callbackResponse401 | callbackResponse403 | callbackResponse404 | callbackResponse409 | callbackResponse422 | callbackResponse429) & {
   headers: Headers;
 };
 
@@ -273,6 +289,11 @@ export type logoutResponse403 = {
   status: 403
 }
 
+export type logoutResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type logoutResponse409 = {
   data: Denied
   status: 409
@@ -291,7 +312,7 @@ export type logoutResponse429 = {
 export type logoutResponseSuccess = (logoutResponse204) & {
   headers: Headers;
 };
-export type logoutResponseError = (logoutResponse400 | logoutResponse401 | logoutResponse403 | logoutResponse409 | logoutResponse422 | logoutResponse429) & {
+export type logoutResponseError = (logoutResponse400 | logoutResponse401 | logoutResponse403 | logoutResponse404 | logoutResponse409 | logoutResponse422 | logoutResponse429) & {
   headers: Headers;
 };
 
@@ -341,6 +362,11 @@ export type meResponse403 = {
   status: 403
 }
 
+export type meResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type meResponse409 = {
   data: Denied
   status: 409
@@ -359,7 +385,7 @@ export type meResponse429 = {
 export type meResponseSuccess = (meResponse200) & {
   headers: Headers;
 };
-export type meResponseError = (meResponse400 | meResponse401 | meResponse403 | meResponse409 | meResponse422 | meResponse429) & {
+export type meResponseError = (meResponse400 | meResponse401 | meResponse403 | meResponse404 | meResponse409 | meResponse422 | meResponse429) & {
   headers: Headers;
 };
 
@@ -409,6 +435,11 @@ export type createOrganizationResponse403 = {
   status: 403
 }
 
+export type createOrganizationResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type createOrganizationResponse409 = {
   data: Denied
   status: 409
@@ -427,7 +458,7 @@ export type createOrganizationResponse429 = {
 export type createOrganizationResponseSuccess = (createOrganizationResponse201) & {
   headers: Headers;
 };
-export type createOrganizationResponseError = (createOrganizationResponse400 | createOrganizationResponse401 | createOrganizationResponse403 | createOrganizationResponse409 | createOrganizationResponse422 | createOrganizationResponse429) & {
+export type createOrganizationResponseError = (createOrganizationResponse400 | createOrganizationResponse401 | createOrganizationResponse403 | createOrganizationResponse404 | createOrganizationResponse409 | createOrganizationResponse422 | createOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -475,6 +506,11 @@ export type selectOrganizationResponse403 = {
   status: 403
 }
 
+export type selectOrganizationResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type selectOrganizationResponse409 = {
   data: Denied
   status: 409
@@ -493,7 +529,7 @@ export type selectOrganizationResponse429 = {
 export type selectOrganizationResponseSuccess = (selectOrganizationResponse200) & {
   headers: Headers;
 };
-export type selectOrganizationResponseError = (selectOrganizationResponse400 | selectOrganizationResponse401 | selectOrganizationResponse403 | selectOrganizationResponse409 | selectOrganizationResponse422 | selectOrganizationResponse429) & {
+export type selectOrganizationResponseError = (selectOrganizationResponse400 | selectOrganizationResponse401 | selectOrganizationResponse403 | selectOrganizationResponse404 | selectOrganizationResponse409 | selectOrganizationResponse422 | selectOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -541,6 +577,11 @@ export type currentOrganizationResponse403 = {
   status: 403
 }
 
+export type currentOrganizationResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type currentOrganizationResponse409 = {
   data: Denied
   status: 409
@@ -559,7 +600,7 @@ export type currentOrganizationResponse429 = {
 export type currentOrganizationResponseSuccess = (currentOrganizationResponse200) & {
   headers: Headers;
 };
-export type currentOrganizationResponseError = (currentOrganizationResponse400 | currentOrganizationResponse401 | currentOrganizationResponse403 | currentOrganizationResponse409 | currentOrganizationResponse422 | currentOrganizationResponse429) & {
+export type currentOrganizationResponseError = (currentOrganizationResponse400 | currentOrganizationResponse401 | currentOrganizationResponse403 | currentOrganizationResponse404 | currentOrganizationResponse409 | currentOrganizationResponse422 | currentOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -609,6 +650,11 @@ export type installGithubResponse403 = {
   status: 403
 }
 
+export type installGithubResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type installGithubResponse409 = {
   data: Denied
   status: 409
@@ -627,7 +673,7 @@ export type installGithubResponse429 = {
 export type installGithubResponseSuccess = (installGithubResponse200) & {
   headers: Headers;
 };
-export type installGithubResponseError = (installGithubResponse400 | installGithubResponse401 | installGithubResponse403 | installGithubResponse409 | installGithubResponse422 | installGithubResponse429) & {
+export type installGithubResponseError = (installGithubResponse400 | installGithubResponse401 | installGithubResponse403 | installGithubResponse404 | installGithubResponse409 | installGithubResponse422 | installGithubResponse429) & {
   headers: Headers;
 };
 
@@ -677,6 +723,11 @@ export type setupGithubResponse403 = {
   status: 403
 }
 
+export type setupGithubResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type setupGithubResponse409 = {
   data: Denied
   status: 409
@@ -695,7 +746,7 @@ export type setupGithubResponse429 = {
 export type setupGithubResponseSuccess = (setupGithubResponse200) & {
   headers: Headers;
 };
-export type setupGithubResponseError = (setupGithubResponse400 | setupGithubResponse401 | setupGithubResponse403 | setupGithubResponse409 | setupGithubResponse422 | setupGithubResponse429) & {
+export type setupGithubResponseError = (setupGithubResponse400 | setupGithubResponse401 | setupGithubResponse403 | setupGithubResponse404 | setupGithubResponse409 | setupGithubResponse422 | setupGithubResponse429) & {
   headers: Headers;
 };
 
@@ -752,6 +803,11 @@ export type installGoogleResponse403 = {
   status: 403
 }
 
+export type installGoogleResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type installGoogleResponse409 = {
   data: Denied
   status: 409
@@ -770,7 +826,7 @@ export type installGoogleResponse429 = {
 export type installGoogleResponseSuccess = (installGoogleResponse200) & {
   headers: Headers;
 };
-export type installGoogleResponseError = (installGoogleResponse400 | installGoogleResponse401 | installGoogleResponse403 | installGoogleResponse409 | installGoogleResponse422 | installGoogleResponse429) & {
+export type installGoogleResponseError = (installGoogleResponse400 | installGoogleResponse401 | installGoogleResponse403 | installGoogleResponse404 | installGoogleResponse409 | installGoogleResponse422 | installGoogleResponse429) & {
   headers: Headers;
 };
 
@@ -820,6 +876,11 @@ export type googleCallbackResponse403 = {
   status: 403
 }
 
+export type googleCallbackResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type googleCallbackResponse409 = {
   data: Denied
   status: 409
@@ -838,7 +899,7 @@ export type googleCallbackResponse429 = {
 export type googleCallbackResponseSuccess = (googleCallbackResponse200) & {
   headers: Headers;
 };
-export type googleCallbackResponseError = (googleCallbackResponse400 | googleCallbackResponse401 | googleCallbackResponse403 | googleCallbackResponse409 | googleCallbackResponse422 | googleCallbackResponse429) & {
+export type googleCallbackResponseError = (googleCallbackResponse400 | googleCallbackResponse401 | googleCallbackResponse403 | googleCallbackResponse404 | googleCallbackResponse409 | googleCallbackResponse422 | googleCallbackResponse429) & {
   headers: Headers;
 };
 
@@ -895,6 +956,11 @@ export type githubWebhookResponse403 = {
   status: 403
 }
 
+export type githubWebhookResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type githubWebhookResponse409 = {
   data: Denied
   status: 409
@@ -913,7 +979,7 @@ export type githubWebhookResponse429 = {
 export type githubWebhookResponseSuccess = (githubWebhookResponse202) & {
   headers: Headers;
 };
-export type githubWebhookResponseError = (githubWebhookResponse400 | githubWebhookResponse401 | githubWebhookResponse403 | githubWebhookResponse409 | githubWebhookResponse422 | githubWebhookResponse429) & {
+export type githubWebhookResponseError = (githubWebhookResponse400 | githubWebhookResponse401 | githubWebhookResponse403 | githubWebhookResponse404 | githubWebhookResponse409 | githubWebhookResponse422 | githubWebhookResponse429) & {
   headers: Headers;
 };
 
@@ -963,6 +1029,11 @@ export type googleWebhookResponse403 = {
   status: 403
 }
 
+export type googleWebhookResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type googleWebhookResponse409 = {
   data: Denied
   status: 409
@@ -981,7 +1052,7 @@ export type googleWebhookResponse429 = {
 export type googleWebhookResponseSuccess = (googleWebhookResponse202) & {
   headers: Headers;
 };
-export type googleWebhookResponseError = (googleWebhookResponse400 | googleWebhookResponse401 | googleWebhookResponse403 | googleWebhookResponse409 | googleWebhookResponse422 | googleWebhookResponse429) & {
+export type googleWebhookResponseError = (googleWebhookResponse400 | googleWebhookResponse401 | googleWebhookResponse403 | googleWebhookResponse404 | googleWebhookResponse409 | googleWebhookResponse422 | googleWebhookResponse429) & {
   headers: Headers;
 };
 
@@ -1031,6 +1102,11 @@ export type searchDocumentsResponse403 = {
   status: 403
 }
 
+export type searchDocumentsResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type searchDocumentsResponse409 = {
   data: Denied
   status: 409
@@ -1049,7 +1125,7 @@ export type searchDocumentsResponse429 = {
 export type searchDocumentsResponseSuccess = (searchDocumentsResponse200) & {
   headers: Headers;
 };
-export type searchDocumentsResponseError = (searchDocumentsResponse400 | searchDocumentsResponse401 | searchDocumentsResponse403 | searchDocumentsResponse409 | searchDocumentsResponse422 | searchDocumentsResponse429) & {
+export type searchDocumentsResponseError = (searchDocumentsResponse400 | searchDocumentsResponse401 | searchDocumentsResponse403 | searchDocumentsResponse404 | searchDocumentsResponse409 | searchDocumentsResponse422 | searchDocumentsResponse429) & {
   headers: Headers;
 };
 
@@ -1111,6 +1187,11 @@ export type askResponse403 = {
   status: 403
 }
 
+export type askResponse404 = {
+  data: Denied
+  status: 404
+}
+
 export type askResponse409 = {
   data: Denied
   status: 409
@@ -1129,7 +1210,7 @@ export type askResponse429 = {
 export type askResponseSuccess = (askResponse200ApplicationJson | askResponse200TextEventStream) & {
   headers: Headers;
 };
-export type askResponseError = (askResponse400 | askResponse401 | askResponse403 | askResponse409 | askResponse422 | askResponse429) & {
+export type askResponseError = (askResponse400 | askResponse401 | askResponse403 | askResponse404 | askResponse409 | askResponse422 | askResponse429) & {
   headers: Headers;
 };
 
@@ -1152,5 +1233,224 @@ export const ask = async (chatQuestion: ChatQuestion, options?: Parameters<typeo
   {
     ...options,
     ...jsonRequestOptions('POST', chatQuestion, options?.headers)
+  }
+);}
+
+
+
+export type listActionsResponse200 = {
+  data: Action[]
+  status: 200
+}
+
+export type listActionsResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type listActionsResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type listActionsResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type listActionsResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type listActionsResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type listActionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listActionsResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type listActionsResponseSuccess = (listActionsResponse200) & {
+  headers: Headers;
+};
+export type listActionsResponseError = (listActionsResponse400 | listActionsResponse401 | listActionsResponse403 | listActionsResponse404 | listActionsResponse409 | listActionsResponse422 | listActionsResponse429) & {
+  headers: Headers;
+};
+
+export type listActionsResponse = (listActionsResponseSuccess | listActionsResponseError)
+
+export const getListActionsUrl = () => {
+
+
+
+
+  return `/actions`
+}
+
+/**
+ * @summary List Actions
+ */
+export const listActions = async ( options?: Parameters<typeof request>[1]): Promise<listActionsResponse> => {
+
+  return request<listActionsResponse>(getListActionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type approveActionResponse200 = {
+  data: Action
+  status: 200
+}
+
+export type approveActionResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type approveActionResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type approveActionResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type approveActionResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type approveActionResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type approveActionResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type approveActionResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type approveActionResponseSuccess = (approveActionResponse200) & {
+  headers: Headers;
+};
+export type approveActionResponseError = (approveActionResponse400 | approveActionResponse401 | approveActionResponse403 | approveActionResponse404 | approveActionResponse409 | approveActionResponse422 | approveActionResponse429) & {
+  headers: Headers;
+};
+
+export type approveActionResponse = (approveActionResponseSuccess | approveActionResponseError)
+
+export const getApproveActionUrl = (actionId: string,) => {
+
+
+
+
+  return `/actions/${actionId}/approve`
+}
+
+/**
+ * @summary Approve Action
+ */
+export const approveAction = async (actionId: string, options?: Parameters<typeof request>[1]): Promise<approveActionResponse> => {
+
+  return request<approveActionResponse>(getApproveActionUrl(actionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type rejectActionResponse200 = {
+  data: Action
+  status: 200
+}
+
+export type rejectActionResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type rejectActionResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type rejectActionResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type rejectActionResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type rejectActionResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type rejectActionResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type rejectActionResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type rejectActionResponseSuccess = (rejectActionResponse200) & {
+  headers: Headers;
+};
+export type rejectActionResponseError = (rejectActionResponse400 | rejectActionResponse401 | rejectActionResponse403 | rejectActionResponse404 | rejectActionResponse409 | rejectActionResponse422 | rejectActionResponse429) & {
+  headers: Headers;
+};
+
+export type rejectActionResponse = (rejectActionResponseSuccess | rejectActionResponseError)
+
+export const getRejectActionUrl = (actionId: string,) => {
+
+
+
+
+  return `/actions/${actionId}/reject`
+}
+
+/**
+ * @summary Reject Action
+ */
+export const rejectAction = async (actionId: string, options?: Parameters<typeof request>[1]): Promise<rejectActionResponse> => {
+
+  return request<rejectActionResponse>(getRejectActionUrl(actionId),
+  {
+    ...options,
+    method: 'POST'
+
+
   }
 );}

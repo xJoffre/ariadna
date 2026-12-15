@@ -144,6 +144,8 @@ No soportado en Drive:
 3. Se ejecuta con las credenciales y permisos del usuario, nunca con los de un administrador.
 4. Se registra el resultado en la auditoría.
 
+La clave de idempotencia es un hash del usuario, la herramienta y los argumentos: si el agente propone dos veces lo mismo, recibe la acción que ya existe. Aprobar es una transición atómica de `pending` a `approved` que se confirma antes de llamar a la herramienta, así que una segunda aprobación (otra pestaña, un doble clic) encuentra la acción ya aprobada y responde 409. Si el proceso cae entre la aprobación y el resultado, la acción se queda en `approved` y no se reintenta: es preferible una acción sin hacer, visible en la bandeja, que un issue o un mensaje duplicado.
+
 ## 8. Agente
 
 - Bucle de llamadas a herramientas con un tope de 6 pasos y 15 s.

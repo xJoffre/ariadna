@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './action.zod';
 export * from './askBody.zod';
 export * from './callbackParams.zod';
 export * from './chatEvent.zod';
