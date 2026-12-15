@@ -1,7 +1,18 @@
+import logging
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import psycopg
+from litellm.exceptions import (
+    APIConnectionError,
+    APIError,
+    BadGatewayError,
+    InternalServerError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+)
 from psycopg import Connection
 from pydantic import BaseModel
 
@@ -12,7 +23,22 @@ from ariadna.config import DATABASE_URL
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
 
-SEARCH_STRATEGY = "vector"
+SEARCH_STRATEGY = "vector_rerank"
+RERANK_CANDIDATES = 20
+
+Reranker = Callable[[str, list[str], int], list[int]]
+
+RERANK_ERRORS = (
+    RateLimitError,
+    Timeout,
+    APIConnectionError,
+    APIError,
+    ServiceUnavailableError,
+    InternalServerError,
+    BadGatewayError,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class Hit(BaseModel, frozen=True):
@@ -30,9 +56,10 @@ def search(
     query: str,
     k: int,
     embed: Embedder = llm.embed,
+    rerank: Reranker = llm.rerank,
 ) -> list[Hit]:
     vector = embed([query], index_db.embedding_dimensions(connection))[0]
-    return [
+    candidates = [
         Hit(
             chunk_id=row[0],
             document_id=row[1],
@@ -42,9 +69,21 @@ def search(
             distance=row[5],
         )
         for row in index_db.search_chunks(
-            connection, context.organization_id, context.user_id, vector, k
+            connection,
+            context.organization_id,
+            context.user_id,
+            vector,
+            max(k, RERANK_CANDIDATES),
         )
     ]
+    if not candidates:
+        return []
+    try:
+        indices = rerank(query, [hit.content for hit in candidates], k)
+    except RERANK_ERRORS as error:
+        logger.warning("Reranking failed, falling back to vector order: %r", error)
+        return candidates[:k]
+    return [candidates[index] for index in indices[:k]]
 
 
 if __name__ == "__main__":

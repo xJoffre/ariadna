@@ -18,6 +18,7 @@ def required(name: str) -> str:
 
 CHAT_MODEL = required("CHAT_MODEL")
 EMBEDDING_MODEL = required("EMBEDDING_MODEL")
+RERANK_MODEL = required("RERANK_MODEL")
 DATABASE_URL = required("DATABASE_URL")
 GITHUB_CLIENT_ID = required("GITHUB_CLIENT_ID")
 GITHUB_CLIENT_SECRET = required("GITHUB_CLIENT_SECRET")
