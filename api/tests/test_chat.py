@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from ariadna import audit_db, chat, search
+from ariadna import audit_db, chat, llm, search
 from ariadna.api import app, database, organization_database
 from ariadna.search import Hit
 
@@ -186,3 +186,23 @@ def test_events_never_send_links_outside_the_sources():
         if isinstance(event.root, chat.TokenEvent)
     )
     assert "evil" not in answer and answer == "Respuesta [1] ."
+
+
+def test_context_is_cut_by_relevance_to_fit_the_token_budget():
+    hits = [hit(uuid4(), f"Doc {n}", "x" * 4000) for n in range(6)]
+
+    def characters(messages: list[dict[str, str]]) -> int:
+        return sum(len(message["content"]) for message in messages) // 4
+
+    prepared = chat.prepare("¿Qué?", hits, characters)
+    assert characters(prepared.messages) <= chat.INPUT_TOKEN_BUDGET
+    assert [source.title for source in prepared.sources] == ["Doc 0", "Doc 1"]
+
+
+def test_the_answer_is_capped_in_tokens(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        llm.litellm, "completion", lambda **kwargs: calls.append(kwargs) or []
+    )
+    list(llm.stream([{"role": "user", "content": "hola"}]))
+    assert calls[0]["max_tokens"] == llm.ANSWER_MAX_TOKENS

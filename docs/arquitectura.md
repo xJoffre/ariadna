@@ -162,7 +162,9 @@ No soportado en Drive:
 | Exfiltración por enlaces o imágenes en la respuesta | Solo se muestran URLs de fuentes citadas | Prueba de exfiltración |
 | Webhooks falsificados | Verificación de firma HMAC | Petición con firma inválida |
 | Robo de credenciales de conexión | Tokens cifrados en reposo y alcances OAuth mínimos | Revisión |
-| Abuso y coste desbocado | Rate limit por usuario y presupuesto de tokens por consulta | Prueba de carga |
+| Abuso y coste desbocado | Rate limit por usuario y presupuesto de tokens por consulta | `test_too_many_queries_in_a_minute_get_a_429`, `test_context_is_cut_by_relevance_to_fit_the_token_budget` y `test_the_answer_is_capped_in_tokens` |
+
+Límites de uso: cada usuario puede hacer 10 consultas por minuto en cada organización entre `/chat` y `/search`; se cuentan en `audit_log`, que registra ambas, así que el límite vale aunque haya varias instancias de la API, y al pasarlo la API responde 429 (`rate_limited`). Cada consulta tiene además un presupuesto de tokens: el prompt se arma con los fragmentos en orden de relevancia mientras quepa en 3.000 tokens (contados con el tokenizador del modelo vía LiteLLM) y la respuesta tiene un tope de 800.
 
 ## 10. Evaluación
 

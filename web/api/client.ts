@@ -77,10 +77,15 @@ export type healthResponse409 = {
   status: 409
 }
 
+export type healthResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type healthResponseSuccess = (healthResponse200) & {
   headers: Headers;
 };
-export type healthResponseError = (healthResponse400 | healthResponse401 | healthResponse403 | healthResponse409) & {
+export type healthResponseError = (healthResponse400 | healthResponse401 | healthResponse403 | healthResponse409 | healthResponse429) & {
   headers: Headers;
 };
 
@@ -135,10 +140,15 @@ export type loginResponse409 = {
   status: 409
 }
 
+export type loginResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type loginResponseSuccess = (loginResponse200) & {
   headers: Headers;
 };
-export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse409) & {
+export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse409 | loginResponse429) & {
   headers: Headers;
 };
 
@@ -198,10 +208,15 @@ export type callbackResponse422 = {
   status: 422
 }
 
+export type callbackResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type callbackResponseSuccess = (callbackResponse200) & {
   headers: Headers;
 };
-export type callbackResponseError = (callbackResponse400 | callbackResponse401 | callbackResponse403 | callbackResponse409 | callbackResponse422) & {
+export type callbackResponseError = (callbackResponse400 | callbackResponse401 | callbackResponse403 | callbackResponse409 | callbackResponse422 | callbackResponse429) & {
   headers: Headers;
 };
 
@@ -268,10 +283,15 @@ export type logoutResponse422 = {
   status: 422
 }
 
+export type logoutResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type logoutResponseSuccess = (logoutResponse204) & {
   headers: Headers;
 };
-export type logoutResponseError = (logoutResponse400 | logoutResponse401 | logoutResponse403 | logoutResponse409 | logoutResponse422) & {
+export type logoutResponseError = (logoutResponse400 | logoutResponse401 | logoutResponse403 | logoutResponse409 | logoutResponse422 | logoutResponse429) & {
   headers: Headers;
 };
 
@@ -331,10 +351,15 @@ export type meResponse422 = {
   status: 422
 }
 
+export type meResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type meResponseSuccess = (meResponse200) & {
   headers: Headers;
 };
-export type meResponseError = (meResponse400 | meResponse401 | meResponse403 | meResponse409 | meResponse422) & {
+export type meResponseError = (meResponse400 | meResponse401 | meResponse403 | meResponse409 | meResponse422 | meResponse429) & {
   headers: Headers;
 };
 
@@ -394,10 +419,15 @@ export type createOrganizationResponse422 = {
   status: 422
 }
 
+export type createOrganizationResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type createOrganizationResponseSuccess = (createOrganizationResponse201) & {
   headers: Headers;
 };
-export type createOrganizationResponseError = (createOrganizationResponse400 | createOrganizationResponse401 | createOrganizationResponse403 | createOrganizationResponse409 | createOrganizationResponse422) & {
+export type createOrganizationResponseError = (createOrganizationResponse400 | createOrganizationResponse401 | createOrganizationResponse403 | createOrganizationResponse409 | createOrganizationResponse422 | createOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -455,10 +485,15 @@ export type selectOrganizationResponse422 = {
   status: 422
 }
 
+export type selectOrganizationResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type selectOrganizationResponseSuccess = (selectOrganizationResponse200) & {
   headers: Headers;
 };
-export type selectOrganizationResponseError = (selectOrganizationResponse400 | selectOrganizationResponse401 | selectOrganizationResponse403 | selectOrganizationResponse409 | selectOrganizationResponse422) & {
+export type selectOrganizationResponseError = (selectOrganizationResponse400 | selectOrganizationResponse401 | selectOrganizationResponse403 | selectOrganizationResponse409 | selectOrganizationResponse422 | selectOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -516,10 +551,15 @@ export type currentOrganizationResponse422 = {
   status: 422
 }
 
+export type currentOrganizationResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type currentOrganizationResponseSuccess = (currentOrganizationResponse200) & {
   headers: Headers;
 };
-export type currentOrganizationResponseError = (currentOrganizationResponse400 | currentOrganizationResponse401 | currentOrganizationResponse403 | currentOrganizationResponse409 | currentOrganizationResponse422) & {
+export type currentOrganizationResponseError = (currentOrganizationResponse400 | currentOrganizationResponse401 | currentOrganizationResponse403 | currentOrganizationResponse409 | currentOrganizationResponse422 | currentOrganizationResponse429) & {
   headers: Headers;
 };
 
@@ -579,10 +619,15 @@ export type installGithubResponse422 = {
   status: 422
 }
 
+export type installGithubResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type installGithubResponseSuccess = (installGithubResponse200) & {
   headers: Headers;
 };
-export type installGithubResponseError = (installGithubResponse400 | installGithubResponse401 | installGithubResponse403 | installGithubResponse409 | installGithubResponse422) & {
+export type installGithubResponseError = (installGithubResponse400 | installGithubResponse401 | installGithubResponse403 | installGithubResponse409 | installGithubResponse422 | installGithubResponse429) & {
   headers: Headers;
 };
 
@@ -642,10 +687,15 @@ export type setupGithubResponse422 = {
   status: 422
 }
 
+export type setupGithubResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type setupGithubResponseSuccess = (setupGithubResponse200) & {
   headers: Headers;
 };
-export type setupGithubResponseError = (setupGithubResponse400 | setupGithubResponse401 | setupGithubResponse403 | setupGithubResponse409 | setupGithubResponse422) & {
+export type setupGithubResponseError = (setupGithubResponse400 | setupGithubResponse401 | setupGithubResponse403 | setupGithubResponse409 | setupGithubResponse422 | setupGithubResponse429) & {
   headers: Headers;
 };
 
@@ -712,10 +762,15 @@ export type installGoogleResponse422 = {
   status: 422
 }
 
+export type installGoogleResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type installGoogleResponseSuccess = (installGoogleResponse200) & {
   headers: Headers;
 };
-export type installGoogleResponseError = (installGoogleResponse400 | installGoogleResponse401 | installGoogleResponse403 | installGoogleResponse409 | installGoogleResponse422) & {
+export type installGoogleResponseError = (installGoogleResponse400 | installGoogleResponse401 | installGoogleResponse403 | installGoogleResponse409 | installGoogleResponse422 | installGoogleResponse429) & {
   headers: Headers;
 };
 
@@ -775,10 +830,15 @@ export type googleCallbackResponse422 = {
   status: 422
 }
 
+export type googleCallbackResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type googleCallbackResponseSuccess = (googleCallbackResponse200) & {
   headers: Headers;
 };
-export type googleCallbackResponseError = (googleCallbackResponse400 | googleCallbackResponse401 | googleCallbackResponse403 | googleCallbackResponse409 | googleCallbackResponse422) & {
+export type googleCallbackResponseError = (googleCallbackResponse400 | googleCallbackResponse401 | googleCallbackResponse403 | googleCallbackResponse409 | googleCallbackResponse422 | googleCallbackResponse429) & {
   headers: Headers;
 };
 
@@ -845,10 +905,15 @@ export type githubWebhookResponse422 = {
   status: 422
 }
 
+export type githubWebhookResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type githubWebhookResponseSuccess = (githubWebhookResponse202) & {
   headers: Headers;
 };
-export type githubWebhookResponseError = (githubWebhookResponse400 | githubWebhookResponse401 | githubWebhookResponse403 | githubWebhookResponse409 | githubWebhookResponse422) & {
+export type githubWebhookResponseError = (githubWebhookResponse400 | githubWebhookResponse401 | githubWebhookResponse403 | githubWebhookResponse409 | githubWebhookResponse422 | githubWebhookResponse429) & {
   headers: Headers;
 };
 
@@ -908,10 +973,15 @@ export type googleWebhookResponse422 = {
   status: 422
 }
 
+export type googleWebhookResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type googleWebhookResponseSuccess = (googleWebhookResponse202) & {
   headers: Headers;
 };
-export type googleWebhookResponseError = (googleWebhookResponse400 | googleWebhookResponse401 | googleWebhookResponse403 | googleWebhookResponse409 | googleWebhookResponse422) & {
+export type googleWebhookResponseError = (googleWebhookResponse400 | googleWebhookResponse401 | googleWebhookResponse403 | googleWebhookResponse409 | googleWebhookResponse422 | googleWebhookResponse429) & {
   headers: Headers;
 };
 
@@ -971,10 +1041,15 @@ export type searchDocumentsResponse422 = {
   status: 422
 }
 
+export type searchDocumentsResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type searchDocumentsResponseSuccess = (searchDocumentsResponse200) & {
   headers: Headers;
 };
-export type searchDocumentsResponseError = (searchDocumentsResponse400 | searchDocumentsResponse401 | searchDocumentsResponse403 | searchDocumentsResponse409 | searchDocumentsResponse422) & {
+export type searchDocumentsResponseError = (searchDocumentsResponse400 | searchDocumentsResponse401 | searchDocumentsResponse403 | searchDocumentsResponse409 | searchDocumentsResponse422 | searchDocumentsResponse429) & {
   headers: Headers;
 };
 
@@ -1046,10 +1121,15 @@ export type askResponse422 = {
   status: 422
 }
 
+export type askResponse429 = {
+  data: Denied
+  status: 429
+}
+
 export type askResponseSuccess = (askResponse200ApplicationJson | askResponse200TextEventStream) & {
   headers: Headers;
 };
-export type askResponseError = (askResponse400 | askResponse401 | askResponse403 | askResponse409 | askResponse422) & {
+export type askResponseError = (askResponse400 | askResponse401 | askResponse403 | askResponse409 | askResponse422 | askResponse429) & {
   headers: Headers;
 };
 

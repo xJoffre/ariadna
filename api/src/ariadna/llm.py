@@ -6,6 +6,7 @@ from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL, JUDGE_MODEL, RERANK_MODE
 
 REASONING_EFFORT = "none"
 ANSWER_TIMEOUT_SECONDS = 60
+ANSWER_MAX_TOKENS = 800
 
 litellm.suppress_debug_info = True
 litellm.drop_params = True
@@ -25,6 +26,10 @@ def judge(messages: list[dict[str, str]]) -> str:
     return response.choices[0].message.content
 
 
+def count_tokens(messages: list[dict[str, str]]) -> int:
+    return litellm.token_counter(model=CHAT_MODEL, messages=messages)
+
+
 def stream(messages: list[dict[str, str]]) -> Iterator[str]:
     for chunk in litellm.completion(
         model=CHAT_MODEL,
@@ -32,6 +37,7 @@ def stream(messages: list[dict[str, str]]) -> Iterator[str]:
         reasoning_effort=REASONING_EFFORT,
         stream=True,
         timeout=ANSWER_TIMEOUT_SECONDS,
+        max_tokens=ANSWER_MAX_TOKENS,
     ):
         if text := chunk.choices[0].delta.content:
             yield text

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { getInstallGithubUrl, getInstallGoogleUrl, logout, selectOrganization } from "@/api/client";
 import type { ProfileOutput, Source } from "@/api/model";
-import { streamChat } from "@/lib/chat-stream";
+import { ChatRequestError, streamChat } from "@/lib/chat-stream";
 import { citedNumbers } from "@/lib/citations";
 import { API_URL } from "@/lib/config";
 
@@ -62,10 +62,9 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
         if (event.type === "done") update(id, () => ({ status: "done" }));
         if (event.type === "error") update(id, () => ({ status: "failed", reason: event.reason }));
       });
-    } catch {
-      update(id, () =>
-        request.signal.aborted ? { status: "done" } : { status: "failed", reason: "requestFailed" },
-      );
+    } catch (error) {
+      const reason = error instanceof ChatRequestError && error.status === 429 ? "rateLimited" : "requestFailed";
+      update(id, () => (request.signal.aborted ? { status: "done" } : { status: "failed", reason }));
     }
   }
 
