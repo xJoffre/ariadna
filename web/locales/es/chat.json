@@ -14,7 +14,11 @@
     "you": "Tú",
     "assistant": "Ariadna",
     "writing": "Ariadna está escribiendo",
-    "searching": "Buscando en tus documentos…"
+    "searching": "Buscando en tus documentos…",
+    "steps": {
+      "searchDocuments": "Buscando «{{detail}}»…",
+      "readDocument": "Leyendo «{{detail}}»…"
+    }
   },
   "noAnswer": {
     "title": "No encontré nada sobre esto en los documentos a los que tienes acceso.",

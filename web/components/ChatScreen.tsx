@@ -20,9 +20,11 @@ type Turn = {
   answer: string;
   status: "searching" | "answering" | "done" | "failed";
   reason?: string;
+  step?: { tool: string; detail: string };
 };
 
 const MANAGER_ROLES = new Set(["owner", "admin"]);
+const STEP_KEYS: Record<string, string> = { search_documents: "searchDocuments", read_document: "readDocument" };
 
 export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onChanged: () => void }) {
   const { t } = useTranslation(["chat", "organization", "auth"]);
@@ -57,6 +59,7 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
     setDraft("");
     try {
       await streamChat(question, request.signal, (event) => {
+        if (event.type === "step") update(id, () => ({ step: { tool: event.tool, detail: event.detail } }));
         if (event.type === "sources") update(id, () => ({ sources: event.sources, status: "answering" }));
         if (event.type === "token") update(id, (turn) => ({ answer: turn.answer + event.text }));
         if (event.type === "done") update(id, () => ({ status: "done" }));
@@ -189,7 +192,11 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
 function TurnAnswer({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
   const { t } = useTranslation("chat");
 
-  if (turn.status === "searching") return <p className={styles.status}>{t("turn.searching")}</p>;
+  if (turn.status === "searching") {
+    const key = turn.step && STEP_KEYS[turn.step.tool];
+    const step = key && t(`turn.steps.${key}`, { detail: turn.step?.detail });
+    return <p className={styles.status}>{step || t("turn.searching")}</p>;
+  }
 
   if (turn.status === "failed") {
     return (

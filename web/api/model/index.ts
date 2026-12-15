@@ -32,5 +32,6 @@ export * from './selectOrganizationBody.zod';
 export * from './setupGithubParams.zod';
 export * from './source.zod';
 export * from './sourcesEvent.zod';
+export * from './stepEvent.zod';
 export * from './tokenEvent.zod';
 export * from './validationError.zod';

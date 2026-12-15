@@ -14,12 +14,14 @@ from pydantic import BaseModel, Field
 
 from ariadna import (
     accounts,
+    agent,
     audit_db,
     chat,
     drive_connector,
     github,
     github_connector,
     google,
+    index_db,
     search,
 )
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
@@ -330,6 +332,32 @@ def search_documents(
     return hits
 
 
+def agent_tools(context: Context) -> tuple[agent.Searcher, agent.Reader]:
+    def search_more(query: str) -> list[search.Hit]:
+        with (
+            pool.connection() as connection,
+            organization_scope(connection, context.organization_id),
+        ):
+            hits = search.search(connection, context, query, chat.TOP_K)
+            audit_db.record(
+                connection,
+                context.organization_id,
+                context.user_id,
+                "agent_search",
+                {"query": query, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+            )
+            return hits
+
+    def read(document_id: UUID) -> str:
+        with (
+            pool.connection() as connection,
+            organization_scope(connection, context.organization_id),
+        ):
+            return index_db.document_content(connection, document_id)
+
+    return search_more, read
+
+
 @app.post(
     "/chat",
     response_model=None,
@@ -346,8 +374,9 @@ def ask(
         "query",
         {"question": body.question, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
     )
+    search_more, read = agent_tools(context)
     return StreamingResponse(
-        chat.server_sent(chat.events(chat.prepare(body.question, hits))),
+        chat.server_sent(agent.events(body.question, hits, search_more, read)),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from ariadna import audit_db, chat, llm, search
+from ariadna import agent, audit_db, chat, llm, search
 from ariadna.api import app, database, organization_database
 from ariadna.search import Hit
 
@@ -84,7 +84,7 @@ def test_the_chat_route_streams_server_sent_events_for_the_session(
     monkeypatch.setattr(search, "search", lambda *_: HITS)
     monkeypatch.setattr(audit_db, "record", lambda *args: audited.append(args))
     monkeypatch.setattr(
-        chat, "events", lambda prepared: iter([chat.ChatEvent(chat.DoneEvent())])
+        agent, "events", lambda *args: iter([chat.ChatEvent(chat.DoneEvent())])
     )
     app.dependency_overrides[database] = lambda: None
     app.dependency_overrides[organization_database] = lambda: None
