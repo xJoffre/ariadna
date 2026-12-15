@@ -5,7 +5,7 @@ from uuid import uuid4
 import httpx
 
 from ariadna import drive_connector, google
-from ariadna.api import GOOGLE_STATE_COOKIE, app, database
+from ariadna.api import GOOGLE_STATE_COOKIE, app, database, organization_database
 
 DOC = {
     "id": "doc-1",
@@ -152,6 +152,7 @@ def test_callback_rejects_a_forged_state(signed_in):
         json=ana.post("/organizations", json={"name": "T"}).json(),
     )
     app.dependency_overrides[database] = lambda: None
+    app.dependency_overrides[organization_database] = lambda: None
     ana.cookies.set(GOOGLE_STATE_COOKIE, "expected")
     response = ana.get(
         "/connections/google/callback",

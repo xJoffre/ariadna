@@ -26,6 +26,7 @@ from ariadna.config import (
     RERANK_MODEL,
     ROOT,
 )
+from ariadna.db import organization_scope
 from ariadna.demo import CORPUS, can_read, people, read_markdown, repositories
 from ariadna.github_connector import markdown_title
 from ariadna.index_db import Document, Grantee
@@ -326,13 +327,16 @@ def chunk_documents(
     embed: Embedder,
     rerank: Reranker,
 ) -> list[str]:
-    hits = search.search(connection, context, question, CANDIDATE_CHUNKS, embed, rerank)
-    paths = dict(
-        connection.execute(
-            "SELECT id, external_id FROM documents WHERE id = ANY(%s)",
-            ([hit.document_id for hit in hits],),
-        ).fetchall()
-    )
+    with organization_scope(connection, context.organization_id):
+        hits = search.search(
+            connection, context, question, CANDIDATE_CHUNKS, embed, rerank
+        )
+        paths = dict(
+            connection.execute(
+                "SELECT id, external_id FROM documents WHERE id = ANY(%s)",
+                ([hit.document_id for hit in hits],),
+            ).fetchall()
+        )
     return [paths[hit.document_id] for hit in hits]
 
 

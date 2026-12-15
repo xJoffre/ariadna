@@ -84,6 +84,8 @@ api y worker son el mismo paquete de Python con dos puntos de entrada.
 
 Todas las tablas llevan `organization_id` y una política de Row Level Security, salvo `organizations` y `users`: una persona puede pertenecer a varias organizaciones a través de `memberships`. Las claves foráneas incluyen `organization_id`, así que la base impide enlazar filas de organizaciones distintas. El esquema vive en `db/migrations`.
 
+Cómo se aplica RLS: las peticiones de un usuario (`/search` y `/chat`) cambian, solo dentro de su transacción, al rol `ariadna_app`, que no puede saltarse RLS, y fijan `app.organization_id` con la organización de la sesión (`SET LOCAL ROLE` y `set_config(..., true)`, que se deshacen al terminar la transacción, así que no pasan de una petición a otra por el pool). Cada política compara el `organization_id` de la fila con `current_organization_id()`, para leer y para escribir; sin organización fijada no se ve ninguna fila. El inicio de sesión, las conexiones, los webhooks y el worker usan el rol propietario, que se salta RLS, porque trabajan entre organizaciones (por ejemplo, averiguar qué organización tiene una instalación de GitHub). Las evals buscan también dentro de ese ámbito, así que cada ejecución comprueba a la vez el filtro de permisos y RLS. El rol solo tiene los permisos que usan esas rutas (lectura de lo que consulta la búsqueda, alta de conexiones, cuentas de Drive, trabajos y auditoría, y cambiar el `google_email` del propio usuario); no hay permisos por defecto, así que cada tabla nueva necesita en su migración sus `GRANT` y su política.
+
 Triggers: `set_updated_at` mantiene `updated_at` en `connections`, `documents`, `jobs`, `agent_actions` y `drive_accounts`. `jobs_notify_queued` envía `NOTIFY jobs` cuando un trabajo queda en cola, para despertar a los workers sin sondeo.
 
 GitHub: los permisos de un repo privado son sus colaboradores efectivos (`affiliation=all`), que ya incluyen a quien accede por equipo o por la organización; por eso los equipos no se guardan como principals. Un repo público usa el principal `public`.
@@ -129,7 +131,7 @@ No soportado en Drive:
 ### Consulta
 
 1. Se resuelven los principals del usuario (él mismo, sus grupos y sus equipos).
-2. Búsqueda híbrida (texto completo y vectores) con el filtro de `document_access` dentro de la misma consulta SQL; RLS limita a la organización de la sesión.
+2. Búsqueda vectorial con el filtro de `document_access` dentro de la misma consulta SQL, reordenada después con un reranker; RLS limita a la organización de la sesión.
 3. Fusión de rankings (RRF) => reranking => top-k.
 4. Prompt con el contenido recuperado delimitado como datos no confiables.
 5. Respuesta en streaming con citas; se comprueba que cada cita apunta a un fragmento recuperado.

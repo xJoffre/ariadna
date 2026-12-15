@@ -24,7 +24,7 @@ from ariadna import (
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
 from ariadna.config import SECURE_COOKIES, WEB_URL
-from ariadna.db import pool
+from ariadna.db import organization_scope, pool
 
 SESSION_COOKIE = "ariadna_session"
 STATE_COOKIE = "ariadna_oauth_state"
@@ -103,6 +103,18 @@ def current_context(store: Store, token: SessionToken = None) -> Context:
 
 
 CurrentContext = Annotated[Context, Depends(current_context)]
+
+
+def organization_database(
+    context: CurrentContext, connection: Database
+) -> Iterator[Connection]:
+    with organization_scope(connection, context.organization_id):
+        yield connection
+
+
+OrganizationDatabase = Annotated[
+    Connection, Depends(organization_database, scope="function")
+]
 
 
 def set_cookie(response: Response, name: str, value: str, max_age: int) -> None:
@@ -214,7 +226,7 @@ def setup_github(
     installation_id: int,
     state: str,
     context: CurrentContext,
-    connection: Database,
+    connection: OrganizationDatabase,
     expected_state: Annotated[str | None, Cookie(alias=INSTALL_STATE_COOKIE)] = None,
 ) -> RedirectResponse:
     check_state(state, expected_state)
@@ -237,7 +249,7 @@ def google_callback(
     code: str,
     state: str,
     context: CurrentContext,
-    connection: Database,
+    connection: OrganizationDatabase,
     expected_state: Annotated[str | None, Cookie(alias=GOOGLE_STATE_COOKIE)] = None,
 ) -> RedirectResponse:
     check_state(state, expected_state)
@@ -286,7 +298,7 @@ def google_webhook(
 def search_documents(
     q: Annotated[str, Query(min_length=1, max_length=1000)],
     context: CurrentContext,
-    connection: Database,
+    connection: OrganizationDatabase,
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[search.Hit]:
     return search.search(connection, context, q, k)
@@ -298,7 +310,7 @@ def search_documents(
     responses={200: {"model": chat.ChatEvent, "content": {"text/event-stream": {}}}},
 )
 def ask(
-    body: ChatQuestion, context: CurrentContext, connection: Database
+    body: ChatQuestion, context: CurrentContext, connection: OrganizationDatabase
 ) -> StreamingResponse:
     hits = search.search(connection, context, body.question, chat.TOP_K)
     audit_db.record(

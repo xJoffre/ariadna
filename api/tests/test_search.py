@@ -5,7 +5,7 @@ from litellm.exceptions import RateLimitError
 
 from ariadna import index_db, search
 from ariadna.accounts import Context
-from ariadna.api import app, database
+from ariadna.api import app, database, organization_database
 
 CONTEXT = Context(
     user_id=uuid4(),
@@ -45,6 +45,7 @@ def test_search_uses_the_organization_and_user_of_the_session(
         search, "search", lambda _, context, q, k: asked.append((context, q, k)) or []
     )
     app.dependency_overrides[database] = lambda: None
+    app.dependency_overrides[organization_database] = lambda: None
     ana = signed_in(1)
     organization = ana.post("/organizations", json={"name": "Teselia"}).json()
     ana.put("/session/organization", json=organization)
@@ -59,6 +60,7 @@ def test_search_uses_the_organization_and_user_of_the_session(
 
 def test_search_needs_a_session_and_a_bounded_k(store, signed_in):
     app.dependency_overrides[database] = lambda: None
+    app.dependency_overrides[organization_database] = lambda: None
     assert TestClient(app).get("/search", params={"q": "x"}).status_code == 401
     ana = signed_in(1)
     ana.put(
