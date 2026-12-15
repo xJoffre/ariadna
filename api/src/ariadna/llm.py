@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import litellm
 
-from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL
+from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL, RERANK_MODEL
 
 REASONING_EFFORT = "none"
 ANSWER_TIMEOUT_SECONDS = 60
@@ -35,6 +35,18 @@ def embed(texts: list[str], dimensions: int | None = None) -> list[list[float]]:
         model=EMBEDDING_MODEL, input=texts, dimensions=dimensions
     )
     return [item["embedding"] for item in response.data]
+
+
+def rerank(query: str, documents: list[str], top_n: int) -> list[int]:
+    response = litellm.rerank(
+        model=RERANK_MODEL, query=query, documents=documents, top_n=top_n
+    )
+    results = sorted(
+        response.results or [],
+        key=lambda item: item["relevance_score"],
+        reverse=True,
+    )
+    return [item["index"] for item in results]
 
 
 if __name__ == "__main__":

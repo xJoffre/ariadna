@@ -1,10 +1,13 @@
 import hashlib
 import json
 import math
+import statistics
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import psycopg
@@ -14,16 +17,26 @@ from ariadna import index_db, indexing, llm, search
 from ariadna.accounts import Context
 from ariadna.accounts_db import add_member, ensure_github_user, link_google_email
 from ariadna.chat import TOP_K as CONTEXT_CHUNKS
-from ariadna.config import DATABASE_URL, DEMO_DIR, EMBEDDING_MODEL, ROOT
+from ariadna.config import (
+    DATABASE_URL,
+    DEMO_DIR,
+    EMBEDDING_MODEL,
+    RERANK_MODEL,
+    ROOT,
+)
 from ariadna.demo import CORPUS, can_read, people, read_markdown, repositories
 from ariadna.github_connector import markdown_title
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
 from ariadna.retrieval import CHUNK_OVERLAP, CHUNK_SIZE, CHUNKING_STRATEGY
+from ariadna.search import Reranker
 
 QUESTIONS = DEMO_DIR / "questions.json"
 RUNS = ROOT / "evals" / "runs"
 EMBEDDING_CACHE = ROOT / ".cache" / "embeddings.jsonl"
+RERANK_CACHE = ROOT / ".cache" / "rerank.jsonl"
+RERANK_ATTEMPTS = 8
+RERANK_RETRY_SECONDS = 30
 ANSWERED = {"single", "multi_hop", "outdated"}
 CUTOFFS = (1, 3, 5, 10)
 NDCG_CUTOFF = 5
@@ -94,28 +107,38 @@ def mean(results: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
-def cached(embed: Embedder) -> Embedder:
-    EMBEDDING_CACHE.parent.mkdir(parents=True, exist_ok=True)
-    EMBEDDING_CACHE.touch()
-    text = EMBEDDING_CACHE.read_text(encoding="utf-8")
+def cache_key(*parts: str) -> str:
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def load_cache(path: Path) -> dict[str, Any]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    text = path.read_text(encoding="utf-8")
     if text and not text.endswith("\n"):
-        with EMBEDDING_CACHE.open("a", encoding="utf-8") as cache:
+        with path.open("a", encoding="utf-8") as cache:
             cache.write("\n")
-    vectors = {}
+    entries = {}
     for line in text.splitlines():
         try:
-            key, vector = json.loads(line)
+            key, value = json.loads(line)
         except ValueError:
             continue
-        vectors[key] = vector
+        entries[key] = value
+    return entries
+
+
+def store(path: Path, entries: dict[str, Any], key: str, value: Any) -> None:
+    entries[key] = value
+    with path.open("a", encoding="utf-8") as cache:
+        cache.write(json.dumps([key, value]) + "\n")
+
+
+def cached(embed: Embedder) -> Embedder:
+    vectors = load_cache(EMBEDDING_CACHE)
 
     def lookup(texts: list[str], dimensions: int) -> list[list[float]]:
-        keys = [
-            hashlib.sha256(
-                f"{EMBEDDING_MODEL}\n{dimensions}\n{text}".encode()
-            ).hexdigest()
-            for text in texts
-        ]
+        keys = [cache_key(EMBEDDING_MODEL, str(dimensions), text) for text in texts]
         missing = {
             key: text
             for key, text in zip(keys, texts, strict=True)
@@ -124,11 +147,52 @@ def cached(embed: Embedder) -> Embedder:
         if missing:
             print(f"embeddings: {len(missing)} nuevos", file=sys.stderr, flush=True)
             fresh = embed(list(missing.values()), dimensions)
-            with EMBEDDING_CACHE.open("a", encoding="utf-8") as cache:
-                for key, vector in zip(missing, fresh, strict=True):
-                    vectors[key] = vector
-                    cache.write(json.dumps([key, vector]) + "\n")
+            for key, vector in zip(missing, fresh, strict=True):
+                store(EMBEDDING_CACHE, vectors, key, vector)
         return [vectors[key] for key in keys]
+
+    return lookup
+
+
+class RerankLog(NamedTuple):
+    seconds: list[float]
+    overhead: list[float]
+    failures: list[str]
+
+
+def cached_rerank(rerank: Reranker, log: RerankLog) -> Reranker:
+    rankings = load_cache(RERANK_CACHE)
+
+    def call(query: str, documents: list[str], top_n: int) -> dict[str, Any]:
+        error = None
+        for _ in range(RERANK_ATTEMPTS):
+            started = time.perf_counter()
+            try:
+                indices = rerank(query, documents, top_n)
+            except search.RERANK_ERRORS as caught:
+                error = caught
+                print(
+                    f"reranker: {type(caught).__name__}, "
+                    f"reintento en {RERANK_RETRY_SECONDS} s",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                time.sleep(RERANK_RETRY_SECONDS)
+                continue
+            return {"indices": indices, "seconds": time.perf_counter() - started}
+        log.failures.append(query)
+        raise error
+
+    def lookup(query: str, documents: list[str], top_n: int) -> list[int]:
+        started = time.perf_counter()
+        key = cache_key(RERANK_MODEL, str(top_n), query, *documents)
+        if key not in rankings:
+            store(RERANK_CACHE, rankings, key, call(query, documents, top_n))
+        log.seconds.append(rankings[key]["seconds"])
+        log.overhead.append(time.perf_counter() - started)
+        return rankings[key]["indices"]
+
+    return lookup
 
     return lookup
 
@@ -223,9 +287,13 @@ def build_index(connection: Connection, embed: Embedder) -> list[Persona]:
 
 
 def chunk_documents(
-    connection: Connection, context: Context, question: str, embed: Embedder
+    connection: Connection,
+    context: Context,
+    question: str,
+    embed: Embedder,
+    rerank: Reranker,
 ) -> list[str]:
-    hits = search.search(connection, context, question, CANDIDATE_CHUNKS, embed)
+    hits = search.search(connection, context, question, CANDIDATE_CHUNKS, embed, rerank)
     paths = dict(
         connection.execute(
             "SELECT id, external_id FROM documents WHERE id = ANY(%s)",
@@ -261,15 +329,34 @@ def run_configuration() -> dict[str, Any]:
     }
 
 
+def milliseconds(samples: list[float]) -> dict[str, float]:
+    return {
+        "p50": round(statistics.median(samples) * 1000),
+        "p95": round(statistics.quantiles(samples, n=20)[-1] * 1000),
+    }
+
+
 def evaluate() -> dict[str, Any]:
     embed = cached(llm.embed)
+    log = RerankLog([], [], [])
+    rerank = cached_rerank(llm.rerank, log)
+    search_seconds = []
     cases = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     results = []
     with psycopg.connect(DATABASE_URL) as connection:
         personas = {persona.key: persona for persona in build_index(connection, embed)}
         for case in cases:
+            overhead = len(log.overhead)
+            started = time.perf_counter()
             chunks = chunk_documents(
-                connection, personas[case["persona"]].context, case["question"], embed
+                connection,
+                personas[case["persona"]].context,
+                case["question"],
+                embed,
+                rerank,
+            )
+            search_seconds.append(
+                time.perf_counter() - started - sum(log.overhead[overhead:])
             )
             ranked = list(dict.fromkeys(chunks))
             leaks = [path for path in ranked if not can_read(case["persona"], path)]
@@ -301,6 +388,11 @@ def evaluate() -> dict[str, Any]:
         "outdated_first": [
             result["id"] for result in results if result.get("outdated_first")
         ],
+        "latency_ms": {
+            "search": milliseconds(search_seconds),
+            "rerank": milliseconds(log.seconds) if log.seconds else None,
+        },
+        "rerank_failures": len(log.failures),
         "questions": results,
     }
 
@@ -313,12 +405,20 @@ def report(run: dict[str, Any]) -> str:
         for name, values in run["metrics"].items()
     ]
     outdated = ", ".join(run["outdated_first"]) or "ninguna"
+    latency = run["latency_ms"]
+    rerank = latency["rerank"]
+    reranker = f"p50 {rerank['p50']} p95 {rerank['p95']}" if rerank else "sin llamadas"
     return "\n".join(
         [
             header,
             *rows,
             f"fugas: {run['leaks']}",
             f"obsoleto antes que el vigente: {outdated}",
+            (
+                f"latencia (ms): búsqueda p50 {latency['search']['p50']} "
+                f"p95 {latency['search']['p95']}; reranker {reranker}"
+            ),
+            f"fallos del reranker: {run['rerank_failures']}",
         ]
     )
 
@@ -332,4 +432,4 @@ if __name__ == "__main__":
     )
     print(report(run))
     print(f"guardado en {path.relative_to(ROOT).as_posix()}")
-    sys.exit(1 if run["leaks"] else 0)
+    sys.exit(1 if run["leaks"] or run["rerank_failures"] else 0)

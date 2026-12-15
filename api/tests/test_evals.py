@@ -1,6 +1,7 @@
 import math
 
 import pytest
+from litellm.exceptions import RateLimitError
 
 from ariadna import evals
 from ariadna.evals import (
@@ -77,3 +78,32 @@ def test_cache_survives_a_half_written_line(tmp_path, monkeypatch):
     assert evals.cached(embed)(["a", "bb"], 1) == [[1.0], [2.0]]
     assert evals.cached(embed)(["bb"], 1) == [[2.0]]
     assert calls == [["a"], ["bb"]]
+
+
+def test_cached_rerank_retries_rate_limits_and_records_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(evals, "RERANK_CACHE", tmp_path / "rerank.jsonl")
+    monkeypatch.setattr(evals, "RERANK_RETRY_SECONDS", 0)
+    monkeypatch.setattr(evals, "RERANK_ATTEMPTS", 2)
+    limited = RateLimitError("limit", llm_provider="voyage", model="rerank")
+    answers = iter([limited, [1, 0]])
+    calls = []
+
+    def flaky(query: str, documents: list[str], top_n: int) -> list[int]:
+        calls.append(query)
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    log = evals.RerankLog([], [], [])
+    rerank = evals.cached_rerank(flaky, log)
+    assert rerank("q", ["a", "b"], 2) == [1, 0]
+    assert rerank("q", ["a", "b"], 2) == [1, 0]
+    assert (calls, log.failures, len(log.seconds)) == (["q", "q"], [], 2)
+
+    def broken(query: str, documents: list[str], top_n: int) -> list[int]:
+        raise limited
+
+    with pytest.raises(RateLimitError):
+        evals.cached_rerank(broken, log)("otra", ["a"], 1)
+    assert log.failures == ["otra"]
