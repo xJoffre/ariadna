@@ -93,6 +93,37 @@ def seconds_until_next_reconciliation(
     return None if seconds is None else max(float(seconds), 0.0)
 
 
+def queue_due_access_checks(
+    connection: Connection, kind: str, interval: timedelta
+) -> None:
+    connection.execute(
+        """
+        WITH due AS (
+            UPDATE drive_accounts SET next_access_check_at = now() + %(interval)s
+            WHERE next_access_check_at <= now()
+            RETURNING organization_id, connection_id, user_id
+        )
+        INSERT INTO jobs (organization_id, kind, payload, idempotency_key)
+        SELECT organization_id, %(kind)s,
+               jsonb_build_object(
+                   'connection_id', connection_id::text, 'user_id', user_id::text
+               ),
+               'access:' || user_id || ':' || floor(extract(epoch FROM now()))::bigint
+        FROM due
+        ON CONFLICT (organization_id, idempotency_key) DO NOTHING
+        """,
+        {"interval": interval, "kind": kind},
+    )
+
+
+def seconds_until_next_access_check(connection: Connection) -> float | None:
+    seconds = connection.execute(
+        "SELECT extract(epoch FROM min(next_access_check_at) - now())"
+        " FROM drive_accounts"
+    ).fetchone()[0]
+    return None if seconds is None else max(float(seconds), 0.0)
+
+
 def delete_documents_outside(
     connection: Connection, connection_id: UUID, prefixes: list[str]
 ) -> None:
