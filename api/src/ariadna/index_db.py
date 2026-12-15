@@ -330,6 +330,13 @@ def drive_account_users(
     ]
 
 
+def document_content(connection: Connection, document_id: UUID) -> str:
+    row = connection.execute(
+        "SELECT content FROM documents WHERE id = %s", (document_id,)
+    ).fetchone()
+    return "" if row is None else row[0]
+
+
 def embedding_dimensions(connection: Connection) -> int:
     return connection.execute(
         "SELECT atttypmod FROM pg_attribute"

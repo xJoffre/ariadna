@@ -1,4 +1,6 @@
+import json
 from collections.abc import Iterator
+from typing import Any, NamedTuple
 
 import litellm
 
@@ -28,6 +30,35 @@ def judge(messages: list[dict[str, str]]) -> str:
 
 def count_tokens(messages: list[dict[str, str]]) -> int:
     return litellm.token_counter(model=CHAT_MODEL, messages=messages)
+
+
+class ToolCall(NamedTuple):
+    id: str
+    name: str
+    arguments: dict[str, Any]
+
+
+def agent_step(
+    messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None
+) -> Iterator[str | ToolCall]:
+    chunks = []
+    for chunk in litellm.completion(
+        model=CHAT_MODEL,
+        messages=messages,
+        tools=tools,
+        reasoning_effort=REASONING_EFFORT,
+        stream=True,
+        timeout=ANSWER_TIMEOUT_SECONDS,
+        max_tokens=ANSWER_MAX_TOKENS,
+    ):
+        chunks.append(chunk)
+        if text := chunk.choices[0].delta.content:
+            yield text
+    message = litellm.stream_chunk_builder(chunks, messages=messages).choices[0].message
+    for call in message.tool_calls or []:
+        yield ToolCall(
+            call.id, call.function.name, json.loads(call.function.arguments or "{}")
+        )
 
 
 def stream(messages: list[dict[str, str]]) -> Iterator[str]:

@@ -1677,6 +1677,9 @@
             "$ref": "#/components/schemas/SourcesEvent"
           },
           {
+            "$ref": "#/components/schemas/StepEvent"
+          },
+          {
             "$ref": "#/components/schemas/TokenEvent"
           },
           {
@@ -1693,6 +1696,7 @@
             "done": "#/components/schemas/DoneEvent",
             "error": "#/components/schemas/ErrorEvent",
             "sources": "#/components/schemas/SourcesEvent",
+            "step": "#/components/schemas/StepEvent",
             "token": "#/components/schemas/TokenEvent"
           }
         }
@@ -1998,6 +2002,30 @@
           "sources"
         ],
         "title": "SourcesEvent"
+      },
+      "StepEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "step",
+            "title": "Type",
+            "default": "step"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "detail"
+        ],
+        "title": "StepEvent"
       },
       "TokenEvent": {
         "properties": {

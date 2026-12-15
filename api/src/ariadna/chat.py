@@ -37,6 +37,12 @@ class SourcesEvent(BaseModel):
     sources: list[Source]
 
 
+class StepEvent(BaseModel):
+    type: Literal["step"] = "step"
+    tool: str
+    detail: str
+
+
 class TokenEvent(BaseModel):
     type: Literal["token"] = "token"
     text: str
@@ -54,7 +60,7 @@ class ErrorEvent(BaseModel):
 class ChatEvent(
     RootModel[
         Annotated[
-            SourcesEvent | TokenEvent | DoneEvent | ErrorEvent,
+            SourcesEvent | StepEvent | TokenEvent | DoneEvent | ErrorEvent,
             Field(discriminator="type"),
         ]
     ]
@@ -72,6 +78,15 @@ def prepare(
 ) -> Prepared:
     kept = within_budget(question, hits, count)
     return assemble(question, kept)
+
+
+def render_documents(entries: list[tuple[Source, list[str]]]) -> str:
+    return "\n\n".join(
+        f'<documento numero="{source.number}" titulo="{html.escape(source.title)}">\n'
+        + "\n[...]\n".join(passages)
+        + "\n</documento>"
+        for source, passages in entries
+    )
 
 
 def within_budget(question: str, hits: list[Hit], count: TokenCounter) -> list[Hit]:
@@ -96,11 +111,8 @@ def assemble(question: str, hits: list[Hit]) -> Prepared:
             )
             passages[hit.document_id] = []
         passages[hit.document_id].append(html.escape(hit.content, quote=False))
-    documents = "\n\n".join(
-        f'<documento numero="{source.number}" titulo="{html.escape(source.title)}">\n'
-        + "\n[...]\n".join(passages[document_id])
-        + "\n</documento>"
-        for document_id, source in sources.items()
+    documents = render_documents(
+        [(source, passages[document_id]) for document_id, source in sources.items()]
     )
     return Prepared(
         list(sources.values()),

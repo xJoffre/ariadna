@@ -7,9 +7,10 @@
 import * as zod from 'zod';
 
 export const chatEventOneTypeDefault = `sources`;
-export const chatEventTwoTypeDefault = `token`;
-export const chatEventThreeTypeDefault = `done`;
-export const chatEventFourTypeDefault = `error`;
+export const chatEventTwoTypeDefault = `step`;
+export const chatEventThreeTypeDefault = `token`;
+export const chatEventFourTypeDefault = `done`;
+export const chatEventFiveTypeDefault = `error`;
 export const ChatEvent = zod.union([zod.object({
   "type": zod.enum(['sources']).default(chatEventOneTypeDefault),
   "sources": zod.array(zod.object({
@@ -19,12 +20,16 @@ export const ChatEvent = zod.union([zod.object({
   "url": zod.string()
 }))
 }),zod.object({
-  "type": zod.enum(['token']).default(chatEventTwoTypeDefault),
+  "type": zod.enum(['step']).default(chatEventTwoTypeDefault),
+  "tool": zod.string(),
+  "detail": zod.string()
+}),zod.object({
+  "type": zod.enum(['token']).default(chatEventThreeTypeDefault),
   "text": zod.string()
 }),zod.object({
-  "type": zod.enum(['done']).default(chatEventThreeTypeDefault)
+  "type": zod.enum(['done']).default(chatEventFourTypeDefault)
 }),zod.object({
-  "type": zod.enum(['error']).default(chatEventFourTypeDefault),
+  "type": zod.enum(['error']).default(chatEventFiveTypeDefault),
   "reason": zod.string()
 })])
 
