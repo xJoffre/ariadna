@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from ariadna import audit_db, chat, search
-from ariadna.api import app, database
+from ariadna.api import app, database, organization_database
 from ariadna.search import Hit
 
 DEPLOY, README = uuid4(), uuid4()
@@ -86,6 +86,7 @@ def test_the_chat_route_streams_server_sent_events_for_the_session(
         chat, "events", lambda prepared: iter([chat.ChatEvent(chat.DoneEvent())])
     )
     app.dependency_overrides[database] = lambda: None
+    app.dependency_overrides[organization_database] = lambda: None
     ana = signed_in(1)
     ana.put(
         "/session/organization",

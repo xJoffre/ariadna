@@ -12,6 +12,7 @@ from psycopg import Connection
 from ariadna import chat, evals, llm, search
 from ariadna.accounts import Context
 from ariadna.config import DATABASE_URL, JUDGE_MODEL, ROOT
+from ariadna.db import organization_scope
 from ariadna.indexing import Embedder
 from ariadna.search import Reranker
 
@@ -50,7 +51,8 @@ def answer(
     embed: Embedder,
     rerank: Reranker,
 ) -> dict[str, Any]:
-    hits = search.search(connection, context, question, chat.TOP_K, embed, rerank)
+    with organization_scope(connection, context.organization_id):
+        hits = search.search(connection, context, question, chat.TOP_K, embed, rerank)
     prepared = chat.prepare(question, hits)
     return {
         "answer": llm.complete(prepared.messages) if prepared.sources else "",
