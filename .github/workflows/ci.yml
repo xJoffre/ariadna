@@ -80,6 +80,7 @@ jobs:
           uv run python -m ariadna.search
           uv run python -m ariadna.drive_connector
           uv run python -m ariadna.db
+          uv run python -m ariadna.actions
 
   evals:
     runs-on: ubuntu-latest
