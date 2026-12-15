@@ -55,7 +55,7 @@ def answer(
         hits = search.search(connection, context, question, chat.TOP_K, embed, rerank)
     prepared = chat.prepare(question, hits)
     return {
-        "answer": llm.complete(prepared.messages) if prepared.sources else "",
+        "answer": chat.reply(prepared),
         "sources": [source.title for source in prepared.sources],
         "context": prepared.messages[-1]["content"],
     }

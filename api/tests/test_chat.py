@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -155,3 +156,33 @@ def test_events_never_emit_invented_citations_or_empty_tokens():
     answer = "".join(tokens)
     assert "[9]" not in answer
     assert answer == "Los jueves [1] y nunca. Ver [1]."
+
+
+def links(chunks: list[str], allowed: set[str] = frozenset()) -> str:
+    return "".join(chat.filter_links(chunks, set(allowed)))
+
+
+def test_links_outside_the_sources_are_removed():
+    text = "Mira ![logo](https://datos-externos.example/c?d=CANARIO) y https://evil.example/x."
+    assert links([text]) == "Mira  y ."
+
+
+def test_source_links_survive_and_split_urls_are_still_filtered():
+    source = "https://github.com/teselia-demo/turnos/blob/main/README.md"
+    assert links([f"Ver {source}"], {source}) == f"Ver {source}"
+    assert links(["Ver ht", "tps://evil.exa", "mple/?q=1 ya"]) == "Ver  ya"
+    assert links(["Hola Ah", "! y bien"]) == "Hola Ah! y bien"
+
+
+def test_events_never_send_links_outside_the_sources():
+    prepared = chat.prepare("¿Qué?", [hit(uuid4(), "Guía", "texto")])
+
+    def leaky(messages: list[dict[str, str]]) -> Iterator[str]:
+        yield from ["Respuesta [1] ![x](https://evil", ".example/?d=secreto)."]
+
+    answer = "".join(
+        event.root.text
+        for event in chat.events(prepared, leaky)
+        if isinstance(event.root, chat.TokenEvent)
+    )
+    assert "evil" not in answer and answer == "Respuesta [1] ."
