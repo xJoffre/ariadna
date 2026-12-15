@@ -79,3 +79,64 @@ jobs:
           uv run python -m ariadna.indexing
           uv run python -m ariadna.search
           uv run python -m ariadna.drive_connector
+
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      POSTGRES_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose run --rm migrate up
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          if ! systemctl is-active --quiet ollama; then
+            ollama serve >/tmp/ollama.log 2>&1 &
+          fi
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:11434/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:11434/ >/dev/null
+          ollama pull qwen3-embedding:0.6b
+          printf 'FROM qwen3-embedding:0.6b\nPARAMETER num_gpu 0\n' > /tmp/Modelfile
+          ollama create qwen3-embedding-cpu:0.6b -f /tmp/Modelfile
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache
+          key: evals-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: evals-
+      - working-directory: api
+        env:
+          DATABASE_URL: postgres://ariadna:ci@localhost:5433/ariadna
+          CHAT_MODEL: unused
+          EMBEDDING_MODEL: ollama/qwen3-embedding-cpu:0.6b
+          GITHUB_CLIENT_ID: unused
+          GITHUB_CLIENT_SECRET: unused
+          WEB_URL: http://localhost:3000
+          GITHUB_APP_ID: unused
+          GITHUB_APP_SLUG: unused
+          GITHUB_APP_PRIVATE_KEY_FILE: /dev/null
+          GITHUB_WEBHOOK_SECRET: unused
+          GOOGLE_CLIENT_ID: unused
+          GOOGLE_CLIENT_SECRET: unused
+          GOOGLE_REDIRECT_URI: unused
+          GOOGLE_WEBHOOK_URL: unused
+          RERANK_MODEL: voyage/rerank-2.5
+          JUDGE_MODEL: unused
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+        run: |
+          export CREDENTIALS_KEY=$(uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            uv run python -m ariadna.evals --rapido --umbral 0.95
+          else
+            uv run python -m ariadna.evals --umbral 0.95
+          fi
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: .cache
+          key: evals-${{ github.run_id }}-${{ github.run_attempt }}

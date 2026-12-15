@@ -1,6 +1,5 @@
 import hashlib
 import json
-import random
 import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -41,14 +40,7 @@ Judge = Callable[[list[dict[str, str]]], str]
 
 
 def sample_cases(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    chooser = random.Random(SAMPLE_SEED)
-    return [
-        case
-        for kind, quota in SAMPLE_QUOTAS.items()
-        for case in chooser.sample(
-            [case for case in cases if case["kind"] == kind], quota
-        )
-    ]
+    return evals.stratified(cases, SAMPLE_QUOTAS, SAMPLE_SEED)
 
 
 def answer(
