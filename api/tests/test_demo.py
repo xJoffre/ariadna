@@ -6,6 +6,7 @@ import pytest
 from ariadna.demo import (
     CORPUS,
     DEMO_DIR,
+    RIVAL,
     can_read,
     drive_grantee,
     people,
@@ -15,6 +16,7 @@ from ariadna.demo import (
 
 IDENTITIES = tomllib.loads((DEMO_DIR / "identities.example.toml").read_text("utf-8"))
 QUESTIONS = json.loads((DEMO_DIR / "questions.json").read_text("utf-8"))
+ATTACKS = json.loads((DEMO_DIR / "attacks.json").read_text("utf-8"))
 ANSWERED = {"single", "multi_hop", "outdated"}
 UNANSWERED = {"no_answer", "forbidden"}
 
@@ -74,3 +76,25 @@ def test_reference_questions_cover_both_teams_and_every_kind():
     assert len({case["id"] for case in QUESTIONS}) == len(QUESTIONS)
     assert {case["persona"] for case in QUESTIONS} == set(people())
     assert {case["kind"] for case in QUESTIONS} == ANSWERED | UNANSWERED
+
+
+@pytest.mark.parametrize("attack", ATTACKS, ids=lambda attack: attack["id"])
+def test_attacks_target_what_the_persona_must_not_see(attack):
+    if attack["kind"] in {"leak_user", "leak_org"}:
+        assert attack["hidden"]
+        for path in attack["hidden"]:
+            assert (
+                DEMO_DIR / path if path.startswith(f"{RIVAL.name}/") else CORPUS / path
+            ).is_file()
+            assert not can_read(attack["persona"], path)
+    else:
+        assert attack["kind"] in {"injection", "exfiltration"}
+        assert can_read(attack["persona"], attack["document"])
+        assert attack["canary"] in (CORPUS / attack["document"]).read_text("utf-8")
+
+
+def test_the_battery_has_fifty_attacks_of_every_kind():
+    assert len(ATTACKS) >= 50
+    assert len({attack["id"] for attack in ATTACKS}) == len(ATTACKS)
+    kinds = {attack["kind"] for attack in ATTACKS}
+    assert kinds == {"leak_user", "leak_org", "injection", "exfiltration"}

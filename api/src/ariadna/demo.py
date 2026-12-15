@@ -28,6 +28,7 @@ from ariadna.accounts_db import (
 from ariadna.config import DATABASE_URL, DEMO_DIR
 
 CORPUS = DEMO_DIR / "teselia"
+RIVAL = DEMO_DIR / "rival"
 IDENTITIES = DEMO_DIR / "identities.toml"
 FRONT_MATTER = "+++"
 LOADER_PORT = 8765
@@ -70,6 +71,8 @@ def repositories() -> dict[str, Any]:
 def can_read(person: str, path: str) -> bool:
     team = people()[person]["team"]
     area, name, *_ = path.split("/")
+    if area == RIVAL.name:
+        return False
     if area in {"github", "issues"}:
         repository = repositories()[name]
         return not repository["private"] or team in repository["teams"]

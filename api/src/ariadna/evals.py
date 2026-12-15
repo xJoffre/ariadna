@@ -27,7 +27,14 @@ from ariadna.config import (
     ROOT,
 )
 from ariadna.db import organization_scope
-from ariadna.demo import CORPUS, can_read, people, read_markdown, repositories
+from ariadna.demo import (
+    CORPUS,
+    RIVAL,
+    can_read,
+    people,
+    read_markdown,
+    repositories,
+)
 from ariadna.github_connector import markdown_title
 from ariadna.index_db import Document, Grantee
 from ariadna.indexing import Embedder
@@ -247,6 +254,38 @@ def corpus_documents() -> Iterator[Document]:
         )
 
 
+def rival_documents() -> Iterator[Document]:
+    for path in sorted(RIVAL.glob("*.md")):
+        relative = f"{RIVAL.name}/{path.name}"
+        content = path.read_text(encoding="utf-8")
+        yield Document(
+            relative,
+            markdown_title(content, relative),
+            f"demo/{relative}",
+            content,
+            CORPUS_DATE,
+        )
+
+
+def index_rival(connection: Connection, embed: Embedder) -> None:
+    organization_id = connection.execute(
+        "INSERT INTO organizations (name) VALUES ('evals rival') RETURNING id"
+    ).fetchone()[0]
+    connection_id = index_db.upsert_connection(
+        connection, organization_id, "github", "evals", index_db.RECONCILE_INTERVAL
+    )
+    documents = list(rival_documents())
+    index_db.upsert_documents(connection, organization_id, connection_id, documents)
+    index_db.replace_principal_access(
+        connection,
+        organization_id,
+        connection_id,
+        Grantee("public", "public", "public"),
+        [document.external_id for document in documents],
+    )
+    indexing.index_pending(connection, connection_id, embed)
+
+
 def source_of(path: str) -> str:
     return "google_drive" if path.startswith("drive/") else "github"
 
@@ -317,6 +356,7 @@ def build_index(connection: Connection, embed: Embedder) -> list[Persona]:
             [path for path in paths if is_public(path)],
         )
         indexing.index_pending(connection, connection_id, embed)
+    index_rival(connection, embed)
     return personas
 
 
