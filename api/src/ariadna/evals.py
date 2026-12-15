@@ -1,6 +1,8 @@
+import argparse
 import hashlib
 import json
 import math
+import random
 import statistics
 import subprocess
 import sys
@@ -33,6 +35,14 @@ from ariadna.search import Reranker
 
 QUESTIONS = DEMO_DIR / "questions.json"
 RUNS = ROOT / "evals" / "runs"
+QUICK_SEED = 24
+QUICK_QUOTAS = {
+    "single": 12,
+    "multi_hop": 6,
+    "outdated": 2,
+    "no_answer": 2,
+    "forbidden": 3,
+}
 EMBEDDING_CACHE = ROOT / ".cache" / "embeddings.jsonl"
 RERANK_CACHE = ROOT / ".cache" / "rerank.jsonl"
 RETRY_ATTEMPTS = 8
@@ -56,6 +66,19 @@ class Persona(NamedTuple):
     github_user_id: int
     google_email: str
     context: Context
+
+
+def stratified(
+    cases: list[dict[str, Any]], quotas: dict[str, int], seed: int
+) -> list[dict[str, Any]]:
+    chooser = random.Random(seed)
+    return [
+        case
+        for kind, quota in quotas.items()
+        for case in chooser.sample(
+            [case for case in cases if case["kind"] == kind], quota
+        )
+    ]
 
 
 def recall(ranked: list[str], expected: set[str], k: int) -> float:
@@ -346,12 +369,14 @@ def milliseconds(samples: list[float]) -> dict[str, float]:
     }
 
 
-def evaluate() -> dict[str, Any]:
+def evaluate(quick: bool = False) -> dict[str, Any]:
     embed = cached(llm.embed)
     log = RerankLog([], [], [])
     rerank = cached_rerank(llm.rerank, log)
     search_seconds = []
     cases = json.loads(QUESTIONS.read_text(encoding="utf-8"))
+    if quick:
+        cases = stratified(cases, QUICK_QUOTAS, QUICK_SEED)
     results = []
     with psycopg.connect(DATABASE_URL) as connection:
         personas = {persona.key: persona for persona in build_index(connection, embed)}
@@ -392,7 +417,7 @@ def evaluate() -> dict[str, Any]:
             groups[value] = [result for result in answered if result[field] == value]
     return {
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
-        "config": run_configuration(),
+        "config": run_configuration() | {"questions": len(cases)},
         "metrics": {name: mean(group) for name, group in groups.items()},
         "leaks": sum(len(result["leaks"]) for result in results),
         "outdated_first": [
@@ -433,8 +458,28 @@ def report(run: dict[str, Any]) -> str:
     )
 
 
+def failures(run: dict[str, Any], threshold: float | None) -> list[str]:
+    recall_at_5 = run["metrics"]["global"]["recall@5"]
+    return [
+        reason
+        for reason, failed in (
+            (f"{run['leaks']} fugas", run["leaks"]),
+            (f"{run['rerank_failures']} fallos del reranker", run["rerank_failures"]),
+            (
+                f"Recall@5 {recall_at_5} por debajo del umbral {threshold}",
+                threshold is not None and recall_at_5 < threshold,
+            ),
+        )
+        if failed
+    ]
+
+
 if __name__ == "__main__":
-    run = evaluate()
+    parser = argparse.ArgumentParser(prog="python -m ariadna.evals")
+    parser.add_argument("--rapido", action="store_true", help="subconjunto por tipo")
+    parser.add_argument("--umbral", type=float, help="Recall@5 mínimo")
+    arguments = parser.parse_args()
+    run = evaluate(arguments.rapido)
     RUNS.mkdir(parents=True, exist_ok=True)
     path = RUNS / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
     path.write_text(
@@ -442,4 +487,5 @@ if __name__ == "__main__":
     )
     print(report(run))
     print(f"guardado en {path.relative_to(ROOT).as_posix()}")
-    sys.exit(1 if run["leaks"] or run["rerank_failures"] else 0)
+    if problems := failures(run, arguments.umbral):
+        sys.exit("Evals fallidas: " + "; ".join(problems))

@@ -2,6 +2,8 @@
 
 Cada cambio de troceado, embeddings, búsqueda, prompt o modelo se mide con `uv run python -m ariadna.evals` (desde `api/`) sobre las 93 preguntas de `demo/questions.json` y deja aquí una fila. Un cambio se queda si mejora Recall@5 o MRR sin empeorar el otro y sin fugas; si no, se descarta con su número.
 
+El CI ejecuta las evals en cada PR (25 preguntas repartidas por tipo) y en `main` (las 93) y falla si Recall@5 baja de 0,95, si hay alguna fuga o si falla el reranker.
+
 Las métricas se calculan sobre las 75 preguntas con respuesta (simples, de varios pasos y con documento obsoleto), por documento:
 
 - **Recall@5:** parte de los documentos esperados que aparece entre los 5 primeros.

@@ -107,3 +107,19 @@ def test_cached_rerank_retries_rate_limits_and_records_failures(tmp_path, monkey
     with pytest.raises(RateLimitError):
         evals.cached_rerank(broken, log)("otra", ["a"], 1)
     assert log.failures == ["otra"]
+
+
+def test_quick_subset_keeps_every_kind_in_its_quota():
+    cases = [
+        {"id": f"{k}-{n}", "kind": k} for k in evals.QUICK_QUOTAS for n in range(20)
+    ]
+    subset = evals.stratified(cases, evals.QUICK_QUOTAS, evals.QUICK_SEED)
+    assert subset == evals.stratified(cases, evals.QUICK_QUOTAS, evals.QUICK_SEED)
+    assert len(subset) == sum(evals.QUICK_QUOTAS.values())
+
+
+def test_a_run_fails_on_leaks_reranker_failures_or_low_recall():
+    run = {"leaks": 0, "rerank_failures": 0, "metrics": {"global": {"recall@5": 0.96}}}
+    assert evals.failures(run, 0.95) == []
+    assert evals.failures(run, None) == []
+    assert len(evals.failures(run | {"leaks": 1}, 0.97)) == 2
