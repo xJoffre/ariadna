@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from litellm.exceptions import RateLimitError
 
-from ariadna import index_db, search
+from ariadna import audit_db, index_db, search
 from ariadna.accounts import Context
 from ariadna.api import app, database, organization_database
 
@@ -115,3 +115,19 @@ def test_search_falls_back_to_vector_order_on_rate_limit(monkeypatch, caplog):
     )
     assert [hit.content for hit in hits] == ["a", "b"]
     assert any(record.levelname == "WARNING" for record in caplog.records)
+
+
+def test_too_many_queries_in_a_minute_get_a_429(store, signed_in, monkeypatch):
+    monkeypatch.setattr(audit_db, "recent_events", lambda *args: 10)
+    monkeypatch.setattr(search, "search", lambda *args: [])
+    app.dependency_overrides[database] = lambda: None
+    app.dependency_overrides[organization_database] = lambda: None
+    ana = signed_in(1)
+    ana.put(
+        "/session/organization",
+        json=ana.post("/organizations", json={"name": "Teselia"}).json(),
+    )
+    response = ana.get("/search", params={"q": "vacaciones"})
+    assert (response.status_code, response.json()) == (429, {"detail": "rate_limited"})
+    chat_response = ana.post("/chat", json={"question": "¿vacaciones?"})
+    assert chat_response.status_code == 429

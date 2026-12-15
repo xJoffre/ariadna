@@ -2,6 +2,7 @@ import json
 import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -44,6 +45,7 @@ STATUS_BY_REASON = {
     "installation_not_yours": 403,
     "invalid_signature": 401,
     "no_organization_selected": 409,
+    "rate_limited": 429,
 }
 
 
@@ -115,6 +117,22 @@ def organization_database(
 OrganizationDatabase = Annotated[
     Connection, Depends(organization_database, scope="function")
 ]
+
+QUERY_EVENTS = ["query", "search"]
+QUERIES_PER_WINDOW = 10
+QUERY_WINDOW = timedelta(minutes=1)
+
+
+def within_quota(context: CurrentContext, connection: OrganizationDatabase) -> Context:
+    recent = audit_db.recent_events(
+        connection, context.user_id, QUERY_EVENTS, QUERY_WINDOW
+    )
+    if recent >= QUERIES_PER_WINDOW:
+        raise AccessDenied("rate_limited")
+    return context
+
+
+QuotaContext = Annotated[Context, Depends(within_quota)]
 
 
 def set_cookie(response: Response, name: str, value: str, max_age: int) -> None:
@@ -297,11 +315,19 @@ def google_webhook(
 @app.get("/search")
 def search_documents(
     q: Annotated[str, Query(min_length=1, max_length=1000)],
-    context: CurrentContext,
+    context: QuotaContext,
     connection: OrganizationDatabase,
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[search.Hit]:
-    return search.search(connection, context, q, k)
+    hits = search.search(connection, context, q, k)
+    audit_db.record(
+        connection,
+        context.organization_id,
+        context.user_id,
+        "search",
+        {"query": q, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+    )
+    return hits
 
 
 @app.post(
@@ -310,7 +336,7 @@ def search_documents(
     responses={200: {"model": chat.ChatEvent, "content": {"text/event-stream": {}}}},
 )
 def ask(
-    body: ChatQuestion, context: CurrentContext, connection: OrganizationDatabase
+    body: ChatQuestion, context: QuotaContext, connection: OrganizationDatabase
 ) -> StreamingResponse:
     hits = search.search(connection, context, body.question, chat.TOP_K)
     audit_db.record(

@@ -23,6 +23,7 @@
   "failed": {
     "answerFailed": "La respuesta se cortó: el modelo no respondió a tiempo.",
     "requestFailed": "No se pudo conectar con Ariadna.",
+    "rateLimited": "Has hecho muchas preguntas en poco tiempo. Espera un minuto y vuelve a intentarlo.",
     "hint": "Tu pregunta sigue aquí; puedes volver a intentarlo.",
     "retry": "Reintentar"
   },

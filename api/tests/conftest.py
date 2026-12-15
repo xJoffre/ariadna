@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from ariadna import accounts
+from ariadna import accounts, audit_db
 from ariadna.accounts import Membership, Session
 from ariadna.api import SESSION_COOKIE, account_store, app
 
@@ -87,3 +87,9 @@ def signed_in(store: InMemoryAccountStore) -> Callable[[int], TestClient]:
         return client
 
     return client_for
+
+
+@pytest.fixture(autouse=True)
+def quiet_audit_log(monkeypatch):
+    monkeypatch.setattr(audit_db, "recent_events", lambda *args: 0)
+    monkeypatch.setattr(audit_db, "record", lambda *args: None)

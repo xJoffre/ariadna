@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 from uuid import UUID
 
 import psycopg
@@ -64,6 +65,12 @@ if __name__ == "__main__":
             )
             jobs.enqueue(connection, mine, "rls", {}, "rls-1")
             audit_db.record(connection, mine, user_id, "query", {})
+            assert (
+                audit_db.recent_events(
+                    connection, user_id, ["query"], timedelta(minutes=1)
+                )
+                == 1
+            )
             assert (
                 index_db.search_chunks(connection, mine, user_id, [0.0] * 1024, 5) == []
             )
