@@ -98,3 +98,60 @@ def test_the_chat_route_streams_server_sent_events_for_the_session(
     assert audited[0][3] == "query"
     assert len(audited[0][4]["chunk_ids"]) == 3
     assert TestClient(app).post("/chat", json={"question": "x"}).status_code == 401
+
+
+def test_valid_citations_are_kept_unchanged():
+    chunks = ["Los jueves [1] y [1, 2] o [1,2]."]
+    assert list(chat.filter_citations(chunks, {1, 2})) == chunks
+
+
+def test_invented_citations_are_removed():
+    assert list(chat.filter_citations(["Los jueves [9]."], {1, 2})) == ["Los jueves."]
+    assert list(chat.filter_citations(["Los jueves [0]"], {1, 2})) == ["Los jueves"]
+    assert list(chat.filter_citations(["[9]"], {1, 2})) == []
+
+
+def test_mixed_citations_keep_only_valid_numbers():
+    chunks = ["Ver [1, 7], [9, 2, 8] y [1,7,2]."]
+    assert list(chat.filter_citations(chunks, {1, 2})) == ["Ver [1], [2] y [1,2]."]
+
+
+def test_split_citations_across_chunks_are_filtered():
+    def joined(chunks: list[str]) -> str:
+        return "".join(chat.filter_citations(chunks, {1, 2}))
+
+    assert joined(["según el doc [", "1", "2]."]) == "según el doc."
+    assert joined(["según el doc [", "1", ", 9", "]."]) == "según el doc [1]."
+    assert joined(["según el doc", " [", "2", "]."]) == "según el doc [2]."
+
+
+def test_non_citation_brackets_and_long_buffers_are_not_altered():
+    assert list(chat.filter_citations(["Ver [nota] aquí."], {1, 2})) == [
+        "Ver [nota] aquí."
+    ]
+    assert list(chat.filter_citations(["[", "1" * 35, "]"], {1, 2})) == [
+        "[" + "1" * 35,
+        "]",
+    ]
+
+
+def test_open_bracket_at_end_of_stream_is_flushed():
+    assert "".join(chat.filter_citations(["Texto [1"], {1, 2})) == "Texto [1"
+
+
+def test_events_never_emit_invented_citations_or_empty_tokens():
+    prepared = chat.prepare("¿Cuándo?", HITS)
+    assert len(prepared.sources) == 2
+
+    def fake_stream(_):
+        yield "Los jueves [1]"
+        yield " y nunca [9]."
+        yield " [9]"
+        yield " Ver [1, 9]."
+
+    events = list(chat.events(prepared, fake_stream))
+    tokens = [event.root.text for event in events if event.root.type == "token"]
+    assert all(token != "" for token in tokens)
+    answer = "".join(tokens)
+    assert "[9]" not in answer
+    assert answer == "Los jueves [1] y nunca. Ver [1]."

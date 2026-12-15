@@ -1,6 +1,7 @@
 import html
 import logging
-from collections.abc import Callable, Iterator
+import re
+from collections.abc import Callable, Iterable, Iterator
 from typing import Annotated, Literal, NamedTuple
 from uuid import UUID
 
@@ -92,11 +93,43 @@ def prepare(question: str, hits: list[Hit]) -> Prepared:
     )
 
 
+CITATION = re.compile(r" ?\[(\d+(?: *, *\d+)*)\]")
+PARTIAL_CITATION = re.compile(r" ?\[[\d, ]*$")
+CITATION_SEPARATOR = re.compile(r" *, *")
+MAX_HELD_CHARACTERS = 32
+
+
+def filter_citations(chunks: Iterable[str], valid: set[int]) -> Iterator[str]:
+    def verify(citation: re.Match[str]) -> str:
+        numbers = CITATION_SEPARATOR.split(citation[1])
+        kept = [number for number in numbers if int(number) in valid]
+        if len(kept) == len(numbers):
+            return citation[0]
+        if not kept:
+            return ""
+        space = " " if citation[0].startswith(" ") else ""
+        separator = CITATION_SEPARATOR.search(citation[1])[0]
+        return f"{space}[{separator.join(kept)}]"
+
+    pending = ""
+    for chunk in chunks:
+        pending += chunk
+        partial = PARTIAL_CITATION.search(pending)
+        held = partial and len(pending) - partial.start() <= MAX_HELD_CHARACTERS
+        cut = partial.start() if held else len(pending)
+        if text := CITATION.sub(verify, pending[:cut]):
+            yield text
+        pending = pending[cut:]
+    if text := CITATION.sub(verify, pending):
+        yield text
+
+
 def events(prepared: Prepared, stream: Streamer = llm.stream) -> Iterator[ChatEvent]:
     yield ChatEvent(SourcesEvent(sources=prepared.sources))
     if prepared.sources:
+        valid = {source.number for source in prepared.sources}
         try:
-            for text in stream(prepared.messages):
+            for text in filter_citations(stream(prepared.messages), valid):
                 yield ChatEvent(TokenEvent(text=text))
         except Exception as error:
             logger.error("The chat answer could not be generated: %r", error)
