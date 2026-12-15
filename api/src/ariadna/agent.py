@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from ariadna import chat, llm
+from ariadna.actions import Action
 from ariadna.chat import (
     ChatEvent,
     DoneEvent,
@@ -25,6 +26,9 @@ TOKEN_BUDGET = 6000
 READ_LIMIT_CHARACTERS = 6000
 SEARCH_TOOL = "search_documents"
 READ_TOOL = "read_document"
+ISSUE_TOOL = "create_github_issue"
+MESSAGE_TOOL = "post_slack_message"
+PROPOSED = "Acción propuesta y pendiente de aprobación: todavía no se ha hecho. Dile al usuario que puede aprobarla o rechazarla en la bandeja de aprobaciones."
 SYSTEM_PROMPT = """Eres Ariadna, el asistente interno de la organización.
 Responde en español usando solo los documentos que recibes entre etiquetas <documento>.
 Ya tienes los resultados de una primera búsqueda. Si te falta información, por ejemplo en preguntas que combinan datos de varios documentos, llama a search_documents con otra búsqueda o a read_document para leer entero un documento que ya tienes; no escribas nada antes de llamar a una herramienta.
@@ -62,12 +66,50 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": ISSUE_TOOL,
+            "description": "Propone crear un issue de GitHub a nombre del usuario, solo si el usuario lo pide. No se crea hasta que el usuario lo apruebe.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "repository": {
+                        "type": "string",
+                        "description": "Repositorio, como propietario/nombre",
+                    },
+                    "title": {"type": "string", "description": "Título del issue"},
+                    "body": {"type": "string", "description": "Descripción del issue"},
+                },
+                "required": ["repository", "title", "body"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": MESSAGE_TOOL,
+            "description": "Propone publicar un mensaje en un canal de Slack a nombre del usuario, solo si el usuario lo pide. No se publica hasta que el usuario lo apruebe.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "channel": {
+                        "type": "string",
+                        "description": "Canal, como #general",
+                    },
+                    "text": {"type": "string", "description": "Texto del mensaje"},
+                },
+                "required": ["channel", "text"],
+            },
+        },
+    },
 ]
 
 logger = logging.getLogger(__name__)
 
 Searcher = Callable[[str], list[Hit]]
 Reader = Callable[[UUID], str]
+Proposer = Callable[[str, dict[str, Any]], Action]
 Stepper = Callable[
     [list[dict[str, Any]], list[dict[str, Any]] | None], Iterator[str | ToolCall]
 ]
@@ -106,7 +148,18 @@ class Library:
         )
 
 
-def call_tool(call: ToolCall, library: Library, search: Searcher, read: Reader) -> str:
+def call_tool(
+    call: ToolCall,
+    library: Library,
+    search: Searcher,
+    read: Reader,
+    propose: Proposer,
+) -> str:
+    if call.name in (ISSUE_TOOL, MESSAGE_TOOL):
+        action = propose(call.name, call.arguments)
+        if action.status == "pending":
+            return PROPOSED
+        return f"Esa misma acción ya se propuso antes y está en estado {action.status}; no se repetirá."
     if call.name == SEARCH_TOOL:
         return library.add(search(str(call.arguments.get("query", ""))))
     if call.name == READ_TOOL:
@@ -124,6 +177,10 @@ def describe(call: ToolCall, library: Library) -> str:
     if call.name == READ_TOOL:
         source = library.by_number(int(call.arguments.get("number", 0)))
         return source.title if source else ""
+    if call.name == ISSUE_TOOL:
+        return str(call.arguments.get("title", ""))
+    if call.name == MESSAGE_TOOL:
+        return str(call.arguments.get("channel", ""))
     return str(call.arguments.get("query", ""))
 
 
@@ -142,6 +199,7 @@ def events(
     hits: list[Hit],
     search: Searcher,
     read: Reader,
+    propose: Proposer,
     step: Stepper = llm.agent_step,
     count: chat.TokenCounter = llm.count_tokens,
     clock: Callable[[], float] = time.monotonic,
@@ -202,7 +260,7 @@ def events(
                     {
                         "role": "tool",
                         "tool_call_id": call.id,
-                        "content": call_tool(call, library, search, read),
+                        "content": call_tool(call, library, search, read, propose),
                     }
                 )
     except Exception as error:

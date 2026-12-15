@@ -26,12 +26,14 @@ API_MEDIA_TYPE = "application/vnd.github+json"
 APP_TOKEN_TTL_SECONDS = 540
 CLOCK_SKEW_SECONDS = 60
 PAGE_SIZE = 100
+TOKEN_MARGIN_SECONDS = 300
 
 
 class GitHubUser(NamedTuple):
     id: int
     email: str
     name: str
+    tokens: dict[str, Any]
 
 
 def api_client(token: str) -> httpx.Client:
@@ -51,14 +53,14 @@ def install_url(state: str) -> str:
     return f"{INSTALL_URL}?{urlencode({'state': state})}"
 
 
-def fetch_user(code: str) -> GitHubUser:
+def user_tokens(fields: dict[str, str]) -> dict[str, Any] | None:
     grant = (
         httpx.post(
             TOKEN_URL,
             data={
                 "client_id": GITHUB_CLIENT_ID,
                 "client_secret": GITHUB_CLIENT_SECRET,
-                "code": code,
+                **fields,
             },
             headers={"Accept": "application/json"},
         )
@@ -66,8 +68,42 @@ def fetch_user(code: str) -> GitHubUser:
         .json()
     )
     if "access_token" not in grant:
+        return None
+    tokens = {"access_token": grant["access_token"]}
+    if "refresh_token" in grant:
+        tokens["refresh_token"] = grant["refresh_token"]
+        tokens["expires_at"] = time.time() + grant["expires_in"]
+    return tokens
+
+
+def refreshed(tokens: dict[str, Any]) -> dict[str, Any] | None:
+    if tokens.get("expires_at", float("inf")) > time.time() + TOKEN_MARGIN_SECONDS:
+        return None
+    renewed = user_tokens(
+        {"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"]}
+    )
+    if renewed is None:
+        raise RuntimeError("the GitHub refresh token was rejected")
+    return renewed
+
+
+def create_issue(token: str, repository: str, title: str, body: str) -> dict[str, Any]:
+    with api_client(token) as client:
+        issue = (
+            client.post(
+                f"/repos/{repository}/issues", json={"title": title, "body": body}
+            )
+            .raise_for_status()
+            .json()
+        )
+    return {"url": issue["html_url"], "number": issue["number"]}
+
+
+def fetch_user(code: str) -> GitHubUser:
+    tokens = user_tokens({"code": code})
+    if tokens is None:
         raise AccessDenied("github_rejected_code")
-    with api_client(grant["access_token"]) as client:
+    with api_client(tokens["access_token"]) as client:
         account = client.get("/user").raise_for_status().json()
         emails = client.get("/user/emails").raise_for_status().json()
     email = next(
@@ -76,7 +112,7 @@ def fetch_user(code: str) -> GitHubUser:
     )
     if email is None:
         raise AccessDenied("no_verified_email")
-    return GitHubUser(account["id"], email, account["name"] or account["login"])
+    return GitHubUser(account["id"], email, account["name"] or account["login"], tokens)
 
 
 def verify_signature(body: bytes, signature: str | None) -> None:

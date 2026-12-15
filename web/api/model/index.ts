@@ -31,6 +31,7 @@ export * from './profile.zod';
 export * from './searchDocumentsParams.zod';
 export * from './selectOrganizationBody.zod';
 export * from './setupGithubParams.zod';
+export * from './slackCallbackParams.zod';
 export * from './source.zod';
 export * from './sourcesEvent.zod';
 export * from './stepEvent.zod';

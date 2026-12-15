@@ -16,9 +16,13 @@ class InMemoryAccountStore:
         self.organizations: dict[UUID, str] = {}
         self.roles: dict[tuple[UUID, UUID], str] = {}
         self.sessions: dict[bytes, tuple[UUID, UUID | None]] = {}
+        self.credentials: dict[tuple[UUID, str], dict] = {}
 
     def upsert_github_user(self, github_user_id: int, email: str, name: str) -> UUID:
         return self.users.setdefault(github_user_id, uuid4())
+
+    def save_credentials(self, user_id: UUID, provider: str, tokens: dict) -> None:
+        self.credentials[(user_id, provider)] = tokens
 
     def create_session(
         self, token_hash: bytes, user_id: UUID, expires_at: datetime

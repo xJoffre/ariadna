@@ -1,8 +1,10 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from itertools import count
 from uuid import UUID, uuid4
 
 from ariadna import agent, chat
+from ariadna.actions import Action
 from ariadna.llm import ToolCall
 from ariadna.search import Hit
 
@@ -30,13 +32,24 @@ def tokens(events: list[chat.ChatEvent]) -> str:
     )
 
 
-def run(step, search=lambda query: [SECOND], read=lambda document_id: "", clock=None):
+def refuse(tool, arguments):
+    raise AssertionError("unexpected proposal")
+
+
+def run(
+    step,
+    search=lambda query: [SECOND],
+    read=lambda document_id: "",
+    clock=None,
+    propose=refuse,
+):
     return list(
         agent.events(
             "¿Cuántos días?",
             [FIRST],
             search,
             read,
+            propose,
             step,
             lambda messages: 100,
             clock or count().__next__,
@@ -119,8 +132,10 @@ def test_only_documents_already_found_can_be_read():
 
     unknown = ToolCall("c", agent.READ_TOOL, {"number": 7})
     known = ToolCall("c", agent.READ_TOOL, {"number": 1})
-    assert "no corresponde" in agent.call_tool(unknown, library, lambda q: [], reader)
-    content = agent.call_tool(known, library, lambda q: [], reader)
+    assert "no corresponde" in agent.call_tool(
+        unknown, library, lambda q: [], reader, refuse
+    )
+    content = agent.call_tool(known, library, lambda q: [], reader, refuse)
     assert read == [FIRST.document_id]
     assert "&lt;b&gt;Todo&lt;/b&gt;" in content
 
@@ -132,3 +147,36 @@ def test_a_failing_model_ends_with_an_error_event():
 
     events = run(step)
     assert events[-1].root == chat.ErrorEvent(reason="answerFailed")
+
+
+def test_a_write_tool_only_proposes_the_action():
+    proposals = []
+
+    def propose(tool, arguments):
+        proposals.append((tool, arguments))
+        now = datetime.now(UTC)
+        return Action(
+            id=uuid4(),
+            tool=tool,
+            arguments=arguments,
+            status="pending",
+            result=None,
+            created_at=now,
+            updated_at=now,
+        )
+
+    issue = {"repository": "teselia/turnos", "title": "Fallas", "body": "Revisar"}
+
+    def step(messages, tools) -> Iterator[str | ToolCall]:
+        if messages[-1]["role"] == "tool":
+            assert messages[-1]["content"] == agent.PROPOSED
+            yield "Lo he propuesto; apruébalo en la bandeja."
+        else:
+            yield ToolCall("c1", agent.ISSUE_TOOL, issue)
+
+    events = run(step, propose=propose)
+    assert proposals == [(agent.ISSUE_TOOL, issue)]
+    steps = [event.root for event in events if isinstance(event.root, chat.StepEvent)]
+    assert [(item.tool, item.detail) for item in steps] == [
+        (agent.ISSUE_TOOL, "Fallas")
+    ]

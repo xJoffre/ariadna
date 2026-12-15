@@ -1,11 +1,12 @@
 import contextlib
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 import psycopg
 from psycopg import Connection
 
-from ariadna import accounts
+from ariadna import accounts, credentials
 from ariadna.accounts import AccessDenied, Membership, Session
 from ariadna.config import DATABASE_URL
 
@@ -77,6 +78,11 @@ class PostgresAccountStore:
             """,
             (email, name, github_user_id),
         ).fetchone()[0]
+
+    def save_credentials(
+        self, user_id: UUID, provider: str, tokens: dict[str, Any]
+    ) -> None:
+        credentials.save(self.connection, user_id, provider, tokens)
 
     def create_session(
         self, token_hash: bytes, user_id: UUID, expires_at: datetime

@@ -3,7 +3,7 @@ import { ArrowUp, ChevronUp, Lock, LogOut, Plug, RotateCcw, Square } from "lucid
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getInstallGithubUrl, getInstallGoogleUrl, logout, selectOrganization } from "@/api/client";
+import { getInstallGithubUrl, getInstallGoogleUrl, getInstallSlackUrl, logout, selectOrganization } from "@/api/client";
 import type { ProfileOutput, Source } from "@/api/model";
 import { ChatRequestError, streamChat } from "@/lib/chat-stream";
 import { citedNumbers } from "@/lib/citations";
@@ -24,7 +24,12 @@ type Turn = {
 };
 
 const MANAGER_ROLES = new Set(["owner", "admin"]);
-const STEP_KEYS: Record<string, string> = { search_documents: "searchDocuments", read_document: "readDocument" };
+const STEP_KEYS: Record<string, string> = {
+  search_documents: "searchDocuments",
+  read_document: "readDocument",
+  create_github_issue: "createGithubIssue",
+  post_slack_message: "postSlackMessage",
+};
 
 export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onChanged: () => void }) {
   const { t } = useTranslation(["chat", "organization", "auth"]);
@@ -124,6 +129,10 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
           <a className={styles.pill} href={`${API_URL}${getInstallGoogleUrl()}`}>
             <Plug size={15} aria-hidden />
             {t("organization:connectDrive")}
+          </a>
+          <a className={styles.pill} href={`${API_URL}${getInstallSlackUrl()}`}>
+            <Plug size={15} aria-hidden />
+            {t("organization:connectSlack")}
           </a>
         </header>
 

@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -46,6 +46,10 @@ class AccountStore(Protocol):
         self, github_user_id: int, email: str, name: str
     ) -> UUID: ...
 
+    def save_credentials(
+        self, user_id: UUID, provider: str, tokens: dict[str, Any]
+    ) -> None: ...
+
     def create_session(
         self, token_hash: bytes, user_id: UUID, expires_at: datetime
     ) -> None: ...
@@ -67,8 +71,16 @@ def hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
-def sign_in(store: AccountStore, github_user_id: int, email: str, name: str) -> str:
+def sign_in(
+    store: AccountStore,
+    github_user_id: int,
+    email: str,
+    name: str,
+    tokens: dict[str, Any] | None = None,
+) -> str:
     user_id = store.upsert_github_user(github_user_id, email.lower(), name)
+    if tokens:
+        store.save_credentials(user_id, "github", tokens)
     token = secrets.token_urlsafe(32)
     store.create_session(hash_token(token), user_id, datetime.now(UTC) + SESSION_TTL)
     return token

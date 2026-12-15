@@ -23,7 +23,8 @@ import type {
   OrganizationSelection,
   Profile,
   SearchDocumentsParams,
-  SetupGithubParams
+  SetupGithubParams,
+  SlackCallbackParams
 } from './model';
 
 import { request } from '../lib/http';
@@ -926,6 +927,159 @@ export const getGoogleCallbackUrl = (params: GoogleCallbackParams,) => {
 export const googleCallback = async (params: GoogleCallbackParams, options?: Parameters<typeof request>[1]): Promise<googleCallbackResponse> => {
 
   return request<googleCallbackResponse>(getGoogleCallbackUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type installSlackResponse200 = {
+  data: unknown
+  status: 200
+}
+
+export type installSlackResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type installSlackResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type installSlackResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type installSlackResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type installSlackResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type installSlackResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type installSlackResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type installSlackResponseSuccess = (installSlackResponse200) & {
+  headers: Headers;
+};
+export type installSlackResponseError = (installSlackResponse400 | installSlackResponse401 | installSlackResponse403 | installSlackResponse404 | installSlackResponse409 | installSlackResponse422 | installSlackResponse429) & {
+  headers: Headers;
+};
+
+export type installSlackResponse = (installSlackResponseSuccess | installSlackResponseError)
+
+export const getInstallSlackUrl = () => {
+
+
+
+
+  return `/connections/slack/install`
+}
+
+/**
+ * @summary Install Slack
+ */
+export const installSlack = async ( options?: Parameters<typeof request>[1]): Promise<installSlackResponse> => {
+
+  return request<installSlackResponse>(getInstallSlackUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type slackCallbackResponse200 = {
+  data: unknown
+  status: 200
+}
+
+export type slackCallbackResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type slackCallbackResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type slackCallbackResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type slackCallbackResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type slackCallbackResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type slackCallbackResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type slackCallbackResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type slackCallbackResponseSuccess = (slackCallbackResponse200) & {
+  headers: Headers;
+};
+export type slackCallbackResponseError = (slackCallbackResponse400 | slackCallbackResponse401 | slackCallbackResponse403 | slackCallbackResponse404 | slackCallbackResponse409 | slackCallbackResponse422 | slackCallbackResponse429) & {
+  headers: Headers;
+};
+
+export type slackCallbackResponse = (slackCallbackResponseSuccess | slackCallbackResponseError)
+
+export const getSlackCallbackUrl = (params: SlackCallbackParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/connections/slack/callback?${stringifiedParams}` : `/connections/slack/callback`
+}
+
+/**
+ * @summary Slack Callback
+ */
+export const slackCallback = async (params: SlackCallbackParams, options?: Parameters<typeof request>[1]): Promise<slackCallbackResponse> => {
+
+  return request<slackCallbackResponse>(getSlackCallbackUrl(params),
   {
     ...options,
     method: 'GET'
