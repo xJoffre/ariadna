@@ -7,7 +7,7 @@ import psycopg
 from psycopg import Connection
 from pydantic import BaseModel
 
-from ariadna import audit_db, index_db, llm
+from ariadna import audit_db, index_db, llm, telemetry
 from ariadna.accounts import Context
 from ariadna.accounts_db import link_google_email
 from ariadna.config import DATABASE_URL
@@ -41,7 +41,16 @@ def search(
     embed: Embedder = llm.embed,
     rerank: Reranker = llm.rerank,
 ) -> list[Hit]:
-    vector = embed([query], index_db.embedding_dimensions(connection))[0]
+    with telemetry.stage("search.embed"):
+        vector = embed([query], index_db.embedding_dimensions(connection))[0]
+    with telemetry.stage("search.vector"):
+        rows = index_db.search_chunks(
+            connection,
+            context.organization_id,
+            context.user_id,
+            vector,
+            max(k, RERANK_CANDIDATES),
+        )
     candidates = [
         Hit(
             chunk_id=row[0],
@@ -51,18 +60,13 @@ def search(
             content=row[4],
             distance=row[5],
         )
-        for row in index_db.search_chunks(
-            connection,
-            context.organization_id,
-            context.user_id,
-            vector,
-            max(k, RERANK_CANDIDATES),
-        )
+        for row in rows
     ]
     if not candidates:
         return []
     try:
-        indices = rerank(query, [hit.content for hit in candidates], k)
+        with telemetry.stage("search.rerank"):
+            indices = rerank(query, [hit.content for hit in candidates], k)
     except RERANK_ERRORS as error:
         logger.warning("Reranking failed, falling back to vector order: %r", error)
         return candidates[:k]
@@ -78,7 +82,11 @@ def audited_search(
         context.organization_id,
         context.user_id,
         event,
-        {"query": query, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+        {
+            "query": query,
+            "chunk_ids": [str(hit.chunk_id) for hit in hits],
+            "trace_id": telemetry.trace_id(),
+        },
     )
     return hits
 

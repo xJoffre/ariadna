@@ -9,6 +9,7 @@ x-python: &python
     DATABASE_URL: *database-url
     GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
     OLLAMA_API_BASE: http://host.docker.internal:11434
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
   secrets:
     - github_app_private_key
   depends_on:
@@ -65,6 +66,18 @@ services:
     healthcheck:
       disable: true
 
+  observability:
+    image: grafana/otel-lgtm:0.11.10
+    ports:
+      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:4318:4318"
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/ariadna/ariadna.json
+    volumes:
+      - ./observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/ariadna.yaml:ro
+      - ./observability/ariadna.json:/otel-lgtm/grafana/conf/provisioning/dashboards/ariadna/ariadna.json:ro
+      - telemetry:/data
+
   web:
     build:
       context: web
@@ -75,6 +88,7 @@ services:
 
 volumes:
   data:
+  telemetry:
 
 secrets:
   github_app_private_key:
