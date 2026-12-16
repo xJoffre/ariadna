@@ -4,15 +4,6 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import psycopg
-from litellm.exceptions import (
-    APIConnectionError,
-    APIError,
-    BadGatewayError,
-    InternalServerError,
-    RateLimitError,
-    ServiceUnavailableError,
-    Timeout,
-)
 from psycopg import Connection
 from pydantic import BaseModel
 
@@ -28,15 +19,7 @@ RERANK_CANDIDATES = 20
 
 Reranker = Callable[[str, list[str], int], list[int]]
 
-RERANK_ERRORS = (
-    RateLimitError,
-    Timeout,
-    APIConnectionError,
-    APIError,
-    ServiceUnavailableError,
-    InternalServerError,
-    BadGatewayError,
-)
+RERANK_ERRORS = llm.PROVIDER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -167,12 +150,14 @@ if __name__ == "__main__":
             documents["Secret"],
             [f"s{i}" for i in range(30)],
             [axis(0, noise=i / 1000) for i in range(30)],
+            "smoke",
         )
         index_db.replace_chunks(
             connection,
             documents["Public"],
             [f"p{i}" for i in range(5)],
             [axis(1, noise=i / 1000) for i in range(5)],
+            "smoke",
         )
         query = axis(0)
 
@@ -254,7 +239,7 @@ if __name__ == "__main__":
         group_doc_id = connection.execute(
             "SELECT id FROM documents WHERE connection_id = %s", (drive_id,)
         ).fetchone()[0]
-        index_db.replace_chunks(connection, group_doc_id, ["g"], [axis(3)])
+        index_db.replace_chunks(connection, group_doc_id, ["g"], [axis(3)], "smoke")
         query = axis(3)
         assert titles(organization_id, reader)[0] == "Group"
         assert "Group" not in titles(organization_id, outsider)

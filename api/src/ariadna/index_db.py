@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 from uuid import UUID
@@ -375,10 +377,10 @@ def embedding_dimensions(connection: Connection) -> int:
 
 def pending_documents(
     connection: Connection, connection_id: UUID
-) -> list[tuple[UUID, str]]:
+) -> list[tuple[UUID, UUID, str]]:
     return connection.execute(
         """
-        SELECT id, content FROM documents
+        SELECT id, organization_id, content FROM documents
         WHERE connection_id = %s AND indexed_hash IS DISTINCT FROM content_hash
         ORDER BY id
         """,
@@ -386,21 +388,46 @@ def pending_documents(
     ).fetchall()
 
 
+def known_embeddings(
+    connection: Connection, organization_id: UUID, model: str, pieces: list[str]
+) -> dict[str, list[float]]:
+    rows = connection.execute(
+        """
+        SELECT DISTINCT ON (content) content, embedding::text FROM chunks
+        WHERE organization_id = %s AND embedding_model = %s AND md5(content) = ANY(%s)
+        """,
+        (
+            organization_id,
+            model,
+            [hashlib.md5(piece.encode()).hexdigest() for piece in set(pieces)],
+        ),
+    ).fetchall()
+    return {content: json.loads(vector) for content, vector in rows}
+
+
 def replace_chunks(
     connection: Connection,
     document_id: UUID,
     pieces: list[str],
     vectors: list[list[float]],
+    model: str,
 ) -> None:
     connection.execute("DELETE FROM chunks WHERE document_id = %s", (document_id,))
     with connection.cursor() as cursor:
         cursor.executemany(
             """
-            INSERT INTO chunks (organization_id, document_id, position, content, embedding)
-            SELECT organization_id, id, %s, %s, %s::vector FROM documents WHERE id = %s
+            INSERT INTO chunks
+                (organization_id, document_id, position, content, embedding, embedding_model)
+            SELECT organization_id, id, %s, %s, %s::vector, %s FROM documents WHERE id = %s
             """,
             [
-                (position, piece, f"[{','.join(map(str, vector))}]", document_id)
+                (
+                    position,
+                    piece,
+                    f"[{','.join(map(str, vector))}]",
+                    model,
+                    document_id,
+                )
                 for position, (piece, vector) in enumerate(
                     zip(pieces, vectors, strict=True)
                 )

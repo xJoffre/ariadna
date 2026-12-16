@@ -137,7 +137,12 @@ def cached_judge(judge: Judge) -> Judge:
             JUDGE_MODEL, *(message["content"] for message in messages)
         )
         if key not in verdicts:
-            verdict = evals.retrying(lambda: judge(messages), (RateLimitError,))
+            verdict = llm.retrying(
+                lambda: judge(messages),
+                (RateLimitError,),
+                evals.RETRY_ATTEMPTS,
+                evals.RETRY_SECONDS,
+            )
             evals.store(JUDGE_CACHE, verdicts, key, verdict)
         return verdicts[key]
 

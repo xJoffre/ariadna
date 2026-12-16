@@ -29,7 +29,7 @@ El reranking manda la pregunta y los fragmentos candidatos a Voyage, así que el
 
 El índice HNSW es aproximado y se reconstruye en cada ejecución, así que Recall@10 puede variar unas centésimas entre ejecuciones del mismo commit; Recall@5 y MRR se han mantenido estables.
 
-Aplicar al índice real un cambio de troceado o de embeddings exige reindexar: `UPDATE documents SET indexed_hash = NULL` y la reconciliación horaria vuelve a trocear e indexar cada documento.
+Aplicar al índice real un cambio de troceado o de embeddings exige reindexar: `UPDATE documents SET indexed_hash = NULL` y la reconciliación horaria vuelve a trocear e indexar cada documento. Cada fragmento guarda el modelo que calculó su vector (`chunks.embedding_model`), así que la reindexación solo llama al proveedor para los textos nuevos: tras un cambio de troceado se calculan los fragmentos que cambiaron, y tras un cambio de modelo, todos. Las llamadas de embeddings se reintentan con espera creciente (2, 4 y 8 s) si el proveedor limita o falla.
 
 ## Línea base
 

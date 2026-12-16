@@ -1,14 +1,39 @@
 import json
-from collections.abc import Iterator
+import logging
+import time
+from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
 
 import litellm
+from litellm.exceptions import (
+    APIConnectionError,
+    APIError,
+    BadGatewayError,
+    InternalServerError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+)
 
 from ariadna.config import CHAT_MODEL, EMBEDDING_MODEL, JUDGE_MODEL, RERANK_MODEL
 
 REASONING_EFFORT = "none"
 ANSWER_TIMEOUT_SECONDS = 60
 ANSWER_MAX_TOKENS = 800
+RETRY_ATTEMPTS = 4
+RETRY_FIRST_WAIT_SECONDS = 2.0
+RETRY_MAX_WAIT_SECONDS = 60.0
+PROVIDER_ERRORS = (
+    RateLimitError,
+    Timeout,
+    APIConnectionError,
+    APIError,
+    ServiceUnavailableError,
+    InternalServerError,
+    BadGatewayError,
+)
+
+logger = logging.getLogger(__name__)
 
 litellm.suppress_debug_info = True
 litellm.drop_params = True
@@ -74,9 +99,30 @@ def stream(messages: list[dict[str, str]]) -> Iterator[str]:
             yield text
 
 
+def retrying[Result](
+    call: Callable[[], Result],
+    errors: tuple[type[Exception], ...] = PROVIDER_ERRORS,
+    attempts: int = RETRY_ATTEMPTS,
+    first_wait: float = RETRY_FIRST_WAIT_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Result:
+    for attempt in range(1, attempts + 1):
+        try:
+            return call()
+        except errors as error:
+            if attempt == attempts:
+                raise
+            wait = min(first_wait * 2 ** (attempt - 1), RETRY_MAX_WAIT_SECONDS)
+            logger.warning("%s, retrying in %.0f s", type(error).__name__, wait)
+            sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def embed(texts: list[str], dimensions: int | None = None) -> list[list[float]]:
-    response = litellm.embedding(
-        model=EMBEDDING_MODEL, input=texts, dimensions=dimensions
+    response = retrying(
+        lambda: litellm.embedding(
+            model=EMBEDDING_MODEL, input=texts, dimensions=dimensions
+        )
     )
     return [item["embedding"] for item in response.data]
 
