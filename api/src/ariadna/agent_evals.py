@@ -9,7 +9,7 @@ from uuid import UUID
 
 import psycopg
 
-from ariadna import agent, chat, evals, index_db, llm, search
+from ariadna import actions, agent, chat, evals, index_db, llm, search
 from ariadna.accounts import Context
 from ariadna.config import DATABASE_URL, ROOT
 from ariadna.db import organization_scope
@@ -25,7 +25,7 @@ def tools(
     context: Context,
     embed: Embedder,
     rerank: Reranker,
-) -> tuple[agent.Searcher, agent.Reader]:
+) -> tuple[agent.Searcher, agent.Reader, agent.Proposer]:
     def search_more(query: str) -> list[search.Hit]:
         with organization_scope(connection, context.organization_id):
             return search.search(connection, context, query, chat.TOP_K, embed, rerank)
@@ -34,7 +34,11 @@ def tools(
         with organization_scope(connection, context.organization_id):
             return index_db.document_content(connection, document_id)
 
-    return search_more, read
+    def propose(tool: str, arguments: dict[str, Any]) -> actions.Action:
+        with organization_scope(connection, context.organization_id):
+            return actions.propose(connection, context, tool, arguments)
+
+    return search_more, read, propose
 
 
 def run(only: set[str]) -> dict[str, Any]:
@@ -56,12 +60,16 @@ def run(only: set[str]) -> dict[str, Any]:
             context = personas[case["persona"]].context
             waited = len(log.overhead)
 
-            search_more, read = tools(connection, context, embed, rerank)
+            search_more, read, propose = tools(connection, context, embed, rerank)
 
             started = time.perf_counter()
             events = list(
                 agent.events(
-                    case["question"], search_more(case["question"]), search_more, read
+                    case["question"],
+                    search_more(case["question"]),
+                    search_more,
+                    read,
+                    propose,
                 )
             )
             elapsed = time.perf_counter() - started

@@ -1,6 +1,6 @@
 import json
 import secrets
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from typing import Annotated
@@ -18,12 +18,15 @@ from ariadna import (
     agent,
     audit_db,
     chat,
+    credentials,
     drive_connector,
     github,
     github_connector,
     google,
     index_db,
     search,
+    slack,
+    writes,
 )
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
@@ -34,12 +37,14 @@ SESSION_COOKIE = "ariadna_session"
 STATE_COOKIE = "ariadna_oauth_state"
 INSTALL_STATE_COOKIE = "ariadna_install_state"
 GOOGLE_STATE_COOKIE = "ariadna_google_state"
+SLACK_STATE_COOKIE = "ariadna_slack_state"
 STATE_TTL_SECONDS = 600
 STATUS_BY_REASON = {
     "not_signed_in": 401,
     "invalid_oauth_state": 400,
     "github_rejected_code": 400,
     "google_rejected_code": 400,
+    "slack_rejected_code": 400,
     "drive_scope_missing": 403,
     "google_account_in_use": 409,
     "no_verified_email": 403,
@@ -52,7 +57,6 @@ STATUS_BY_REASON = {
     "action_not_found": 404,
     "action_not_pending": 409,
 }
-WRITE_TOOLS: dict[str, actions.Executor] = {}
 
 
 @asynccontextmanager
@@ -152,6 +156,21 @@ def set_cookie(response: Response, name: str, value: str, max_age: int) -> None:
     )
 
 
+def redirect_with_state(
+    authorize: Callable[[str], str], cookie: str
+) -> RedirectResponse:
+    state = secrets.token_urlsafe(16)
+    response = RedirectResponse(authorize(state))
+    set_cookie(response, cookie, state, STATE_TTL_SECONDS)
+    return response
+
+
+def back_to_web(cookie: str) -> RedirectResponse:
+    response = RedirectResponse(WEB_URL)
+    response.delete_cookie(cookie)
+    return response
+
+
 def check_state(state: str, expected: str | None) -> None:
     if expected is None or not secrets.compare_digest(state, expected):
         raise AccessDenied("invalid_oauth_state")
@@ -180,10 +199,7 @@ def health() -> dict[str, str]:
 
 @app.get("/auth/login")
 def login() -> RedirectResponse:
-    state = secrets.token_urlsafe(16)
-    response = RedirectResponse(github.authorize_url(state))
-    set_cookie(response, STATE_COOKIE, state, STATE_TTL_SECONDS)
-    return response
+    return redirect_with_state(github.authorize_url, STATE_COOKIE)
 
 
 @app.get("/auth/callback")
@@ -195,9 +211,8 @@ def callback(
 ) -> RedirectResponse:
     check_state(state, expected_state)
     user = github.fetch_user(code)
-    token = accounts.sign_in(store, user.id, user.email, user.name)
-    response = RedirectResponse(WEB_URL)
-    response.delete_cookie(STATE_COOKIE)
+    token = accounts.sign_in(store, user.id, user.email, user.name, user.tokens)
+    response = back_to_web(STATE_COOKIE)
     set_cookie(
         response, SESSION_COOKIE, token, int(accounts.SESSION_TTL.total_seconds())
     )
@@ -239,10 +254,7 @@ def current_organization(context: CurrentContext) -> Context:
 @app.get("/connections/github/install")
 def install_github(context: CurrentContext) -> RedirectResponse:
     github_connector.require_manager(context)
-    state = secrets.token_urlsafe(16)
-    response = RedirectResponse(github.install_url(state))
-    set_cookie(response, INSTALL_STATE_COOKIE, state, STATE_TTL_SECONDS)
-    return response
+    return redirect_with_state(github.install_url, INSTALL_STATE_COOKIE)
 
 
 @app.get("/connections/github/setup")
@@ -255,17 +267,12 @@ def setup_github(
 ) -> RedirectResponse:
     check_state(state, expected_state)
     github_connector.connect(connection, context, installation_id, state)
-    response = RedirectResponse(WEB_URL)
-    response.delete_cookie(INSTALL_STATE_COOKIE)
-    return response
+    return back_to_web(INSTALL_STATE_COOKIE)
 
 
 @app.get("/connections/google/install")
 def install_google(context: CurrentContext) -> RedirectResponse:
-    state = secrets.token_urlsafe(16)
-    response = RedirectResponse(google.authorize_url(state))
-    set_cookie(response, GOOGLE_STATE_COOKIE, state, STATE_TTL_SECONDS)
-    return response
+    return redirect_with_state(google.authorize_url, GOOGLE_STATE_COOKIE)
 
 
 @app.get("/connections/google/callback")
@@ -278,9 +285,25 @@ def google_callback(
 ) -> RedirectResponse:
     check_state(state, expected_state)
     drive_connector.connect(connection, context, google.exchange_code(code), state)
-    response = RedirectResponse(WEB_URL)
-    response.delete_cookie(GOOGLE_STATE_COOKIE)
-    return response
+    return back_to_web(GOOGLE_STATE_COOKIE)
+
+
+@app.get("/connections/slack/install")
+def install_slack(context: CurrentContext) -> RedirectResponse:
+    return redirect_with_state(slack.authorize_url, SLACK_STATE_COOKIE)
+
+
+@app.get("/connections/slack/callback")
+def slack_callback(
+    code: str,
+    state: str,
+    context: CurrentContext,
+    connection: OrganizationDatabase,
+    expected_state: Annotated[str | None, Cookie(alias=SLACK_STATE_COOKIE)] = None,
+) -> RedirectResponse:
+    check_state(state, expected_state)
+    credentials.save(connection, context.user_id, "slack", slack.exchange_code(code))
+    return back_to_web(SLACK_STATE_COOKIE)
 
 
 async def raw_body(request: Request) -> bytes:
@@ -345,7 +368,9 @@ def scoped_connection(context: Context) -> Iterator[Connection]:
         yield connection
 
 
-def agent_tools(context: Context) -> tuple[agent.Searcher, agent.Reader]:
+def agent_tools(
+    context: Context,
+) -> tuple[agent.Searcher, agent.Reader, agent.Proposer]:
     def search_more(query: str) -> list[search.Hit]:
         with scoped_connection(context) as connection:
             hits = search.search(connection, context, query, chat.TOP_K)
@@ -362,7 +387,11 @@ def agent_tools(context: Context) -> tuple[agent.Searcher, agent.Reader]:
         with scoped_connection(context) as connection:
             return index_db.document_content(connection, document_id)
 
-    return search_more, read
+    def propose(tool: str, arguments: dict[str, object]) -> actions.Action:
+        with scoped_connection(context) as connection:
+            return actions.propose(connection, context, tool, arguments)
+
+    return search_more, read, propose
 
 
 @app.post(
@@ -381,9 +410,8 @@ def ask(
         "query",
         {"question": body.question, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
     )
-    search_more, read = agent_tools(context)
     return StreamingResponse(
-        chat.server_sent(agent.events(body.question, hits, search_more, read)),
+        chat.server_sent(agent.events(body.question, hits, *agent_tools(context))),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -399,7 +427,7 @@ def list_actions(
 @app.post("/actions/{action_id}/approve")
 def approve_action(action_id: UUID, context: CurrentContext) -> actions.Action:
     return actions.approve(
-        lambda: scoped_connection(context), context, action_id, WRITE_TOOLS
+        lambda: scoped_connection(context), context, action_id, writes.EXECUTORS
     )
 
 

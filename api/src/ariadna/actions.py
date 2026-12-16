@@ -17,8 +17,8 @@ from ariadna.accounts import AccessDenied, Context
 from ariadna.config import DATABASE_URL
 
 Status = Literal["pending", "approved", "rejected", "executed", "failed"]
-Executor = Callable[[Context, dict[str, Any]], dict[str, Any]]
 Scoped = Callable[[], AbstractContextManager[Connection]]
+Executor = Callable[[Scoped, Context, dict[str, Any]], dict[str, Any]]
 COLUMNS = "id, tool, arguments, status, result, created_at, updated_at"
 
 
@@ -124,7 +124,8 @@ def approve(
     with scoped() as connection:
         action = transition(connection, context, action_id, "pending", "approved")
     try:
-        result, target = executors[action.tool](context, action.arguments), "executed"
+        executor = executors[action.tool]
+        result, target = executor(scoped, context, action.arguments), "executed"
     except Exception as error:
         result, target = {"error": f"{type(error).__name__}: {error}"}, "failed"
     with scoped() as connection:
@@ -167,7 +168,7 @@ if __name__ == "__main__":
 
     calls: list[dict[str, Any]] = []
 
-    def create(_: Context, arguments: dict[str, Any]) -> dict[str, Any]:
+    def create(_: Scoped, __: Context, arguments: dict[str, Any]) -> dict[str, Any]:
         calls.append(arguments)
         return {"url": "https://example.test/1"}
 

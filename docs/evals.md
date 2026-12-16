@@ -90,7 +90,10 @@ Para comprobar que la batería no está ciega se hicieron dos pruebas de control
 | Fecha | Modelo del chat | Mediana | Máximo | En menos de 15 s | Cubren lo esperado | Pasos | Fallos |
 |---|---|---|---|---|---|---|---|
 | 2026-12-15 | `qwen3.5:4b` en GPU | 19,5 s | 38,5 s | 1 de 13 | 11 de 13 | 0 | 0 |
+| 2026-12-16 | `qwen3.5:4b` en GPU, con las herramientas de escritura y su instrucción en el prompt (#34) | 28,1 s | 93,4 s | 0 de 13 | 11 de 13 | 0 | 0 |
 
 El objetivo de menos de 15 s no se cumple en local: el tiempo es casi todo generación de `qwen3.5:4b` en una GTX 1650, con la respuesta completa y no el primer token. Se vuelve a medir con el modelo y el hardware del despliegue (#54).
 
 El modelo no llamó a ninguna herramienta: la búsqueda inicial con reranking ya trae los documentos de 11 preguntas (Recall@5 de 0,962 en las de varios pasos), y en las otras dos (comun-14 y cruz-02) responde con lo que tiene en vez de buscar la parte que falta. Un prompt que obligaba a comprobar cada parte de la pregunta antes de responder no se pudo medir: en las corridas siguientes la GPU falló en 10-12 de las 13 preguntas (`CUDA error: misaligned address` y «token repeat limit reached» en el log de Ollama), también con el prompt original, y en CPU cada paso pasa de los 60 s de timeout. Queda pendiente para el modelo del despliegue.
+
+Con las herramientas de escritura (#34) ninguna de las 13 preguntas propone una acción y la cobertura no cambia, pero la mediana sube de 19,5 a 28,1 s: el prompt lleva dos herramientas más y una instrucción. Sin esa instrucción, el modelo se negaba a publicar un mensaje porque el prompt le pide responder solo con los documentos; con ella propuso la acción en las 3 peticiones de escritura probadas y en ninguna de lectura.

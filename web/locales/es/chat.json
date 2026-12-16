@@ -17,7 +17,9 @@
     "searching": "Buscando en tus documentos…",
     "steps": {
       "searchDocuments": "Buscando «{{detail}}»…",
-      "readDocument": "Leyendo «{{detail}}»…"
+      "readDocument": "Leyendo «{{detail}}»…",
+      "createGithubIssue": "Proponiendo el issue «{{detail}}»…",
+      "postSlackMessage": "Proponiendo un mensaje en {{detail}}…"
     }
   },
   "noAnswer": {
