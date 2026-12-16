@@ -1,5 +1,7 @@
 .app {
   height: 100dvh;
+  border-top: var(--stripe-height) solid;
+  border-image: var(--stripe) 1;
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--sources-width);
 }
@@ -53,7 +55,8 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  font: 600 var(--text-md) var(--font-ui);
+  font: 800 var(--text-md) var(--font-ui);
+  text-transform: uppercase;
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -71,7 +74,7 @@
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   background: var(--color-paper-raised);
-  font: 500 var(--text-sm) var(--font-ui);
+  font: 600 var(--text-xs) var(--font-ui);
   color: var(--color-ink);
   text-decoration: none;
   cursor: pointer;
@@ -90,13 +93,14 @@
 
 .empty h1 {
   margin: var(--space-2) 0 0;
-  font: 600 var(--text-lg) var(--font-text);
+  font: 800 var(--text-lg) var(--font-text);
+  text-transform: uppercase;
 }
 
 .empty p {
   margin: 0;
   max-width: 46ch;
-  font: var(--text-md) / 1.5 var(--font-text);
+  font: 500 var(--text-md) / 1.6 var(--font-text);
   color: var(--color-ink-muted);
 }
 
@@ -118,19 +122,21 @@
 }
 
 .who {
-  font: 500 var(--text-sm) var(--font-ui);
+  font: 800 var(--text-xs) var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--color-ink-muted);
 }
 
 .question {
   margin: 0 0 var(--space-3);
-  font: 600 var(--text-lg) / 1.35 var(--font-text);
+  font: 700 var(--text-lg) / 1.4 var(--font-text);
   white-space: pre-wrap;
 }
 
 .status {
   margin: 0;
-  font: var(--text-md) var(--font-text);
+  font: 500 var(--text-md) var(--font-text);
   color: var(--color-ink-muted);
 }
 
@@ -142,7 +148,23 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-paper-raised);
-  font: var(--text-md) / 1.5 var(--font-text);
+  font: 600 var(--text-sm) / 1.5 var(--font-text);
+}
+
+.proposed {
+  border: 0;
+  background: var(--color-yellow-soft);
+  box-shadow: inset 6px 0 0 var(--color-yellow);
+}
+
+.kind {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  background: var(--color-yellow);
+  color: var(--color-ink);
 }
 
 .notice img {
@@ -156,7 +178,7 @@
 .noticeHint {
   display: block;
   margin-top: 0.125rem;
-  font: var(--text-sm) var(--font-ui);
+  font: 500 var(--text-xs) var(--font-ui);
   color: var(--color-ink-muted);
 }
 
@@ -181,13 +203,13 @@
   align-items: flex-end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid var(--color-line-strong);
+  border: 2px solid var(--color-ink);
   border-radius: var(--radius-md);
   background: var(--color-paper-raised);
 }
 
 .box:focus-within {
-  border-color: var(--color-ink);
+  border-color: var(--color-blue-deep);
 }
 
 .box textarea {
@@ -200,7 +222,7 @@
   resize: none;
   field-sizing: content;
   background: none;
-  font: var(--text-md) / 1.4 var(--font-text);
+  font: 500 var(--text-md) / 1.4 var(--font-text);
   color: var(--color-ink);
 }
 
@@ -221,8 +243,9 @@
 }
 
 .send {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-blue-deep);
+  box-shadow: var(--shade-edge);
+  color: var(--color-paper-raised);
 }
 
 .send:disabled {
@@ -241,7 +264,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font: var(--text-xs) var(--font-ui);
+  font: 500 var(--text-xs) var(--font-ui);
   color: var(--color-ink-muted);
 }
 
@@ -294,7 +317,9 @@
     border: 0;
     border-top: 1px solid var(--color-line);
     background: var(--color-paper-raised);
-    font: 500 var(--text-sm) var(--font-ui);
+    font: 700 var(--text-xs) var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--color-ink);
     cursor: pointer;
   }
@@ -306,7 +331,7 @@
   .sheetOpen {
     display: flex;
     position: fixed;
-    inset: var(--bar-height) 0 0;
+    inset: calc(var(--bar-height) + var(--stripe-height)) 0 0;
     border-left: 0;
     border-top: 1px solid var(--color-line-strong);
   }

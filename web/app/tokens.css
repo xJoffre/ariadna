@@ -1,13 +1,30 @@
 :root {
-  --color-paper: #f7f5f0;
+  --color-paper: #ffffff;
   --color-paper-raised: #ffffff;
-  --color-paper-sunk: #efebe3;
-  --color-line: #e3ded3;
-  --color-line-strong: #948c7f;
-  --color-ink: #2a2723;
-  --color-ink-muted: #6e6a62;
-  --color-thread: #a3213a;
-  --color-thread-soft: #f7e8ea;
+  --color-paper-sunk: #f2f3f5;
+  --color-line: #e2e4e9;
+  --color-line-strong: #8a90a0;
+  --color-ink: #1b2a4b;
+  --color-ink-muted: #5a6478;
+  --color-red: #e03c31;
+  --color-red-deep: #c42f25;
+  --color-blue: #2b8ad8;
+  --color-blue-deep: #1f6fc4;
+  --color-yellow: #f6d33c;
+  --color-yellow-soft: #fdf6d3;
+  --color-green: #8cc540;
+  --color-green-deep: #3d7a1c;
+
+  --shade-edge: inset 0 -3px 0 rgb(27 42 75 / 0.18);
+  --stripe: linear-gradient(
+    90deg,
+    var(--color-red) 0 25%,
+    var(--color-blue) 25% 50%,
+    var(--color-yellow) 50% 75%,
+    var(--color-green) 75%
+  );
+
+  --font-text: var(--font-ui);
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -24,12 +41,13 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
 
   --control-size: 2.125rem;
   --rail-width: 3.5rem;
   --bar-height: 3.25rem;
+  --stripe-height: 0.375rem;
   --sources-width: 23.75rem;
   --reading-width: 40rem;
 }

@@ -37,7 +37,6 @@
     "title": "Fuentes",
     "show_one": "{{count}} fuente",
     "show_other": "{{count}} fuentes",
-    "hide": "Ocultar fuentes",
     "open": "Abrir documento",
     "consulted": "Consultada, sin citar",
     "cite": "Fuente {{number}}: {{title}}",
@@ -45,5 +44,51 @@
       "title": "Aún no hay fuentes",
       "description": "Los documentos que cite Ariadna aparecerán aquí."
     }
+  },
+  "panel": {
+    "hide": "Ocultar panel"
+  },
+  "approvals": {
+    "title": "Aprobaciones",
+    "pending_one": "{{count}} aprobación pendiente",
+    "pending_other": "{{count}} aprobaciones pendientes",
+    "sections": {
+      "pending": "Pendientes",
+      "resolved": "Resueltas"
+    },
+    "kinds": {
+      "create_github_issue": "Crear issue",
+      "post_slack_message": "Publicar en Slack"
+    },
+    "as": {
+      "create_github_issue": "Se creará a tu nombre en GitHub.",
+      "post_slack_message": "Se publicará a tu nombre en Slack."
+    },
+    "now": "Ahora",
+    "approve": "Aprobar",
+    "approving": "Aprobando…",
+    "reject": "Rechazar",
+    "outcome": {
+      "executed": "Hecha",
+      "rejected": "Rechazada",
+      "failed": "No se pudo hacer",
+      "approved": "En curso"
+    },
+    "openIssue": "Ver issue",
+    "messageIn": "Mensaje en {{channel}}",
+    "empty": {
+      "title": "Nada pendiente",
+      "description": "Cuando Ariadna proponga crear un issue o publicar un mensaje, aparecerá aquí. Nada se hace sin tu aprobación."
+    },
+    "failed": {
+      "title": "No se pudo cargar la bandeja.",
+      "hint": "Se reintenta sola cada pocos segundos.",
+      "retry": "Reintentar"
+    },
+    "proposed_one": "Ariadna propuso {{count}} acción",
+    "proposed_other": "Ariadna propuso {{count}} acciones",
+    "proposedHint_one": "No se hará hasta que la apruebes.",
+    "proposedHint_other": "No se harán hasta que las apruebes.",
+    "review": "Revisar"
   }
 }
