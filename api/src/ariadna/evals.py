@@ -7,7 +7,7 @@ import statistics
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -191,24 +191,6 @@ class RerankLog(NamedTuple):
     failures: list[str]
 
 
-def retrying[Result](
-    call: Callable[[], Result], errors: tuple[type[Exception], ...]
-) -> Result:
-    for attempt in range(1, RETRY_ATTEMPTS + 1):
-        try:
-            return call()
-        except errors as error:
-            if attempt == RETRY_ATTEMPTS:
-                raise
-            print(
-                f"{type(error).__name__}, reintento en {RETRY_SECONDS} s",
-                file=sys.stderr,
-                flush=True,
-            )
-            time.sleep(RETRY_SECONDS)
-    raise AssertionError("unreachable")
-
-
 def cached_rerank(rerank: Reranker, log: RerankLog) -> Reranker:
     rankings = load_cache(RERANK_CACHE)
 
@@ -219,7 +201,9 @@ def cached_rerank(rerank: Reranker, log: RerankLog) -> Reranker:
             return {"indices": indices, "seconds": time.perf_counter() - started}
 
         try:
-            return retrying(timed, search.RERANK_ERRORS)
+            return llm.retrying(
+                timed, search.RERANK_ERRORS, RETRY_ATTEMPTS, RETRY_SECONDS
+            )
         except search.RERANK_ERRORS:
             log.failures.append(query)
             raise
