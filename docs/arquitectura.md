@@ -61,7 +61,7 @@ flowchart LR
   WK -- contenido y permisos --> GD
   WK -- embeddings --> LLM
   WEB --> API
-  MCP --> API
+  MCP -- búsqueda con filtro de permisos --> DB
   API -- búsqueda con filtro de permisos --> DB
   API -- generación y herramientas --> LLM
   API -- acciones aprobadas --> GH
@@ -153,6 +153,12 @@ La clave de idempotencia es un hash del usuario, la herramienta y los argumentos
 - Escritura, siempre con aprobación: `create_github_issue`, `post_slack_message`.
 - Las instrucciones que aparezcan dentro de un documento se tratan como texto citado, nunca como órdenes.
 
+### Servidor MCP
+
+Otros agentes (Claude Code, Claude Desktop) usan `search_documents` y `read_document` por MCP con Streamable HTTP, en un proceso aparte (`ariadna.mcp_server`, `MCP_URL`). Cada miembro crea desde la web un token para una organización: se guarda solo su hash, caduca a los 90 días y deja de valer si el usuario sale de la organización. El servidor convierte el token en la misma identidad que una sesión, así que cada llamada pasa por RLS y por el filtro de permisos en SQL; `read_document` aplica ese mismo filtro, porque un cliente MCP puede pedir cualquier id y no solo los que ya encontró. Las búsquedas cuentan para el límite de consultas y búsquedas y lecturas quedan en la auditoría (`mcp_search`, `mcp_read`).
+
+Los tokens son estáticos para que el cliente los pase en la cabecera `Authorization`. Si la demo necesitara clientes que solo admiten OAuth, el siguiente paso es un servidor de autorización OAuth 2.1 delante, con el login de GitHub que ya existe.
+
 ## 9. Modelo de amenazas
 
 | Amenaza | Mitigación | Prueba |
@@ -161,6 +167,7 @@ La clave de idempotencia es un hash del usuario, la herramienta y los argumentos
 | Una organización ve datos de otra | RLS en todas las tablas; `organization_id` sale de la sesión, nunca del cliente | Batería de fugas entre organizaciones |
 | Un permiso revocado sigue visible | Eventos de permisos, reconciliación y caducidad | Revocar => preguntar => ausente en < 2 min: en GitHub, sacar a una persona de su equipo la oculta en 9 s; en Drive, dejar de compartir con su grupo la oculta en un minuto como máximo |
 | Inyección indirecta dentro de un documento | Contenido delimitado como datos, escrituras con aprobación, filtrado de la salida | Documentos trampa en la batería adversarial |
+| Un cliente MCP lee lo que su usuario no puede ver | Token por usuario y organización; la misma consulta con filtro de permisos y RLS que el chat, también al leer un documento por id | Prueba de punta a punta con dos personas de la demo: el miembro no encuentra ni puede leer un documento del owner; prueba de tokens contra Postgres en el CI |
 | Exfiltración por enlaces o imágenes en la respuesta | Solo se muestran URLs de fuentes citadas | Prueba de exfiltración |
 | Webhooks falsificados | Verificación de firma HMAC | Petición con firma inválida |
 | Robo de credenciales de conexión | Tokens cifrados en reposo y alcances OAuth mínimos | Revisión |
@@ -194,6 +201,7 @@ Límites de uso: cada usuario puede hacer 10 consultas por minuto en cada organi
 | LiteLLM | SDK de cada proveedor, LangChain | Una interfaz con llamadas a herramientas para Anthropic, OpenAI y Ollama, con coste por llamada y sin un framework encima |
 | Bucle de agente propio | LangGraph y otros frameworks | Son pocas decenas de líneas; control total de límites, aprobaciones y trazas |
 | Cola en PostgreSQL | Celery y Redis | Volumen bajo y un servicio menos. Techo: miles de trabajos por minuto |
+| Servidor MCP en un proceso aparte con tokens propios | Montarlo dentro de la api; OAuth 2.1 completo | Se despliega y escala por separado sin tocar el ciclo de vida de la api; los tokens con cabecera bastan para los clientes de escritorio y de terminal |
 | Monorepo | Repos separados | Un solo CI para un proyecto de una persona |
 | Python y FastAPI | Node | Ecosistema de IA y demanda de las ofertas |
 
@@ -212,4 +220,3 @@ Límites de uso: cada usuario puede hacer 10 consultas por minuto en cada organi
 - ¿Verificar en el origen los permisos de los documentos citados antes de responder? Más seguro, pero más lento.
 - ¿Embeddings locales o de proveedor? Se decide con evals en la fase 2.
 - ¿Dónde se despliega la demo?
-- ¿El servidor MCP va como proceso aparte o montado en la api?

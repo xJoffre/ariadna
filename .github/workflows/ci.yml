@@ -72,6 +72,7 @@ jobs:
           SLACK_CLIENT_ID: unused
           SLACK_CLIENT_SECRET: unused
           SLACK_REDIRECT_URI: unused
+          MCP_URL: http://localhost:8001/mcp
           RERANK_MODEL: unused
           JUDGE_MODEL: unused
         run: |
@@ -84,6 +85,7 @@ jobs:
           uv run python -m ariadna.drive_connector
           uv run python -m ariadna.db
           uv run python -m ariadna.actions
+          uv run python -m ariadna.mcp_tokens
 
   evals:
     runs-on: ubuntu-latest
@@ -133,6 +135,7 @@ jobs:
           SLACK_CLIENT_ID: unused
           SLACK_CLIENT_SECRET: unused
           SLACK_REDIRECT_URI: unused
+          MCP_URL: http://localhost:8001/mcp
           RERANK_MODEL: voyage/rerank-2.5
           JUDGE_MODEL: unused
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}

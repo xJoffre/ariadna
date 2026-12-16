@@ -13,6 +13,7 @@ import { Answer } from "./Answer";
 import { ACTION_KINDS } from "./ApprovalsPanel";
 import styles from "./ChatScreen.module.css";
 import { SidePanel, type Tab } from "./SidePanel";
+import { McpConnect } from "./McpConnect";
 import { useActions } from "./useActions";
 
 type Turn = {
@@ -148,6 +149,7 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
             <Plug size={15} aria-hidden />
             {t("organization:connectSlack")}
           </a>
+          <McpConnect buttonClassName={styles.pill} organization={organization.name} />
         </header>
 
         {turns.length === 0 ? (

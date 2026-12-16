@@ -89,7 +89,7 @@ TOOLS = [
 logger = logging.getLogger(__name__)
 
 Searcher = Callable[[str], list[Hit]]
-Reader = Callable[[UUID], str]
+Reader = Callable[[UUID], str | None]
 Proposer = Callable[[str, dict[str, Any]], Action]
 Stepper = Callable[
     [list[dict[str, Any]], list[dict[str, Any]] | None], Iterator[str | ToolCall]
@@ -148,7 +148,7 @@ def call_tool(
         if source is None:
             return "Ese número no corresponde a ningún documento de las búsquedas."
         content = html.escape(
-            read(source.document_id)[:READ_LIMIT_CHARACTERS], quote=False
+            (read(source.document_id) or "")[:READ_LIMIT_CHARACTERS], quote=False
         )
         return chat.render_documents([(source, [content])])
     return f"No existe la herramienta {call.name}."

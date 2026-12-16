@@ -17,6 +17,7 @@ import type {
   HTTPValidationError,
   Health200,
   Hit,
+  McpToken,
   Membership,
   OrganizationCreate,
   OrganizationCreated,
@@ -1601,6 +1602,79 @@ export const getRejectActionUrl = (actionId: string,) => {
 export const rejectAction = async (actionId: string, options?: Parameters<typeof request>[1]): Promise<rejectActionResponse> => {
 
   return request<rejectActionResponse>(getRejectActionUrl(actionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type createMcpTokenResponse201 = {
+  data: McpToken
+  status: 201
+}
+
+export type createMcpTokenResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type createMcpTokenResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type createMcpTokenResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type createMcpTokenResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type createMcpTokenResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type createMcpTokenResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type createMcpTokenResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type createMcpTokenResponseSuccess = (createMcpTokenResponse201) & {
+  headers: Headers;
+};
+export type createMcpTokenResponseError = (createMcpTokenResponse400 | createMcpTokenResponse401 | createMcpTokenResponse403 | createMcpTokenResponse404 | createMcpTokenResponse409 | createMcpTokenResponse422 | createMcpTokenResponse429) & {
+  headers: Headers;
+};
+
+export type createMcpTokenResponse = (createMcpTokenResponseSuccess | createMcpTokenResponseError)
+
+export const getCreateMcpTokenUrl = () => {
+
+
+
+
+  return `/mcp/tokens`
+}
+
+/**
+ * @summary Create Mcp Token
+ */
+export const createMcpToken = async ( options?: Parameters<typeof request>[1]): Promise<createMcpTokenResponse> => {
+
+  return request<createMcpTokenResponse>(getCreateMcpTokenUrl(),
   {
     ...options,
     method: 'POST'

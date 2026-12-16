@@ -23,6 +23,7 @@ export * from './googleWebhookHeaders.zod';
 export * from './hTTPValidationError.zod';
 export * from './health200.zod';
 export * from './hit.zod';
+export * from './mcpToken.zod';
 export * from './membership.zod';
 export * from './organizationCreate.zod';
 export * from './organizationCreated.zod';
