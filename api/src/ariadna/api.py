@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import Cookie, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
@@ -26,6 +27,7 @@ from ariadna import (
     mcp_tokens,
     search,
     slack,
+    telemetry,
     writes,
 )
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
@@ -85,6 +87,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+if telemetry.start("ariadna-api"):
+    FastAPIInstrumentor.instrument_app(
+        app, excluded_urls="health", exclude_spans=["receive", "send"]
+    )
 
 
 @app.exception_handler(AccessDenied)
@@ -394,7 +400,11 @@ def ask(
         context.organization_id,
         context.user_id,
         "query",
-        {"question": body.question, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+        {
+            "question": body.question,
+            "chunk_ids": [str(hit.chunk_id) for hit in hits],
+            "trace_id": telemetry.trace_id(),
+        },
     )
     return StreamingResponse(
         chat.server_sent(agent.events(body.question, hits, *agent_tools(context))),

@@ -9,6 +9,7 @@ import psycopg
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from ariadna import telemetry
 from ariadna.config import DATABASE_URL
 
 CHANNEL = "jobs"
@@ -93,7 +94,10 @@ def process_next(connection: Connection, handlers: dict[str, Handler]) -> bool:
             )
             return True
         try:
-            with connection.transaction():
+            with (
+                telemetry.stage(f"job.{job.kind}"),
+                connection.transaction(),
+            ):
                 handler(connection, job)
         except Exception as error:
             record_failure(connection, job, repr(error), final=False)

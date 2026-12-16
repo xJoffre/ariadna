@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 from uuid import UUID
 
-from ariadna import chat, llm
+from ariadna import chat, llm, telemetry
 from ariadna.actions import Action
 from ariadna.chat import (
     ChatEvent,
@@ -191,6 +191,7 @@ def events(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"{documents}\n\nPregunta: {question}"},
     ]
+    started = time.perf_counter()
     deadline = clock() + TIME_BUDGET_SECONDS
     announced = False
     try:
@@ -203,17 +204,31 @@ def events(
             if last:
                 messages.append({"role": "user", "content": FINAL_REQUEST})
             calls: list[ToolCall] = []
-            texts = text_deltas(step(messages, None if last else TOOLS), calls)
-            sources = list(library.sources.values())
-            answer = chat.filter_links(
-                chat.filter_citations(texts, {source.number for source in sources}),
-                {source.url for source in sources},
+            span = telemetry.tracer.start_span(
+                "agent.step", attributes={"step": number}
             )
-            for text in answer:
-                if not announced:
-                    yield ChatEvent(SourcesEvent(sources=sources))
-                    announced = True
-                yield ChatEvent(TokenEvent(text=text))
+            step_started = time.perf_counter()
+            try:
+                texts = text_deltas(step(messages, None if last else TOOLS), calls)
+                sources = list(library.sources.values())
+                answer = chat.filter_links(
+                    chat.filter_citations(texts, {source.number for source in sources}),
+                    {source.url for source in sources},
+                )
+                for text in answer:
+                    if not announced:
+                        telemetry.record_stage(
+                            "first_token", time.perf_counter() - started
+                        )
+                        yield ChatEvent(SourcesEvent(sources=sources))
+                        announced = True
+                    yield ChatEvent(TokenEvent(text=text))
+            except Exception as error:
+                span.record_exception(error)
+                raise
+            finally:
+                telemetry.record_stage("agent.step", time.perf_counter() - step_started)
+                span.end()
             if not calls or last:
                 break
             messages.append(

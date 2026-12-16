@@ -188,9 +188,9 @@ Límites de uso: cada usuario puede hacer 10 consultas por minuto en cada organi
 
 ## 11. Observabilidad
 
-- Una traza OpenTelemetry por consulta: búsqueda, reranking, cada llamada al LLM y cada herramienta.
-- Por consulta: latencia por etapa, tokens, coste por llamada (lo da LiteLLM) y documentos recuperados.
-- Panel con p50 y p95, coste diario y tasa de error por proveedor.
+- Una traza OpenTelemetry por consulta (`telemetry.py`): la petición HTTP y, dentro, el embedding de la pregunta (`search.embed`), la búsqueda en la base (`search.vector`), el reranking (`search.rerank`) y cada paso del modelo (`agent.step`). El servidor MCP traza cada herramienta (`mcp.*`) y el worker cada trabajo (`job.*`). El `trace_id` queda en la auditoría de cada consulta.
+- Métricas: un histograma por etapa (incluido `first_token`, el tiempo hasta el primer texto de la respuesta), el coste de cada llamada que calcula LiteLLM y los fallos de cada proveedor. Las series de coste y de errores de los modelos configurados se crean a cero al arrancar, porque Prometheus no cuenta el primer incremento de una serie nueva.
+- Todo sale por OTLP a `OTEL_EXPORTER_OTLP_ENDPOINT`; sin esa variable no se exporta nada (tests y CI). En local va a `grafana/otel-lgtm`, un contenedor con Tempo, Prometheus y Grafana, con el tablero `observability/ariadna.json` ya cargado: p95 del primer token, consultas, coste y errores de las últimas 24 h, p50 y p95 por etapa, coste por modelo, errores por proveedor y las consultas recientes, cada una enlazada a su traza.
 
 ## 12. Decisiones
 

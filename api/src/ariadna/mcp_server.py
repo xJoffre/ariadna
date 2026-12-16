@@ -10,7 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
 
-from ariadna import agent, audit_db, chat, index_db, mcp_tokens, search
+from ariadna import agent, audit_db, chat, index_db, mcp_tokens, search, telemetry
 from ariadna.accounts import AccessDenied, Context
 from ariadna.config import MCP_URL
 from ariadna.db import organization_scope, pool
@@ -56,6 +56,7 @@ def current_context() -> Context:
 
 def find(context: Context, query: str) -> list[Passage]:
     with (
+        telemetry.stage("mcp.search_documents"),
         pool.connection() as connection,
         organization_scope(connection, context.organization_id),
     ):
@@ -81,6 +82,7 @@ def find(context: Context, query: str) -> list[Passage]:
 
 def read(context: Context, document_id: UUID) -> str | None:
     with (
+        telemetry.stage("mcp.read_document"),
         pool.connection() as connection,
         organization_scope(connection, context.organization_id),
     ):
@@ -92,7 +94,11 @@ def read(context: Context, document_id: UUID) -> str | None:
             context.organization_id,
             context.user_id,
             "mcp_read",
-            {"document_id": str(document_id), "found": content is not None},
+            {
+                "document_id": str(document_id),
+                "found": content is not None,
+                "trace_id": telemetry.trace_id(),
+            },
         )
     return content
 
@@ -129,6 +135,7 @@ async def read_document(document_id: UUID) -> str:
 
 if __name__ == "__main__":
     address = urlsplit(MCP_URL)
+    telemetry.start("ariadna-mcp")
     pool.open()
     server.run(
         "streamable-http",

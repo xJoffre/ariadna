@@ -1,4 +1,4 @@
-from ariadna import drive_connector, github_connector, jobs
+from ariadna import drive_connector, github_connector, jobs, telemetry
 
 HANDLERS: dict[str, jobs.Handler] = {
     github_connector.SYNC_INSTALLATION: github_connector.sync_installation,
@@ -17,4 +17,5 @@ SCHEDULERS: list[jobs.Scheduler] = [
 ]
 
 if __name__ == "__main__":
+    telemetry.start("ariadna-worker")
     jobs.run(HANDLERS, SCHEDULERS)
