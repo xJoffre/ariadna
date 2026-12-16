@@ -13,28 +13,29 @@
 
 .title {
   margin: 0;
-  font: 600 var(--text-xl) / 1.2 var(--font-text);
+  font: 800 var(--text-xl) / 1.2 var(--font-text);
+  text-transform: uppercase;
 }
 
 .description {
   margin: 0;
-  font: var(--text-md) / 1.5 var(--font-text);
+  font: 500 var(--text-md) / 1.6 var(--font-text);
   color: var(--color-ink-muted);
 }
 
 .field {
   display: grid;
   gap: var(--space-2);
-  font: 500 var(--text-sm) var(--font-ui);
+  font: 700 var(--text-sm) var(--font-ui);
 }
 
 .field input {
   min-height: 2.75rem;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-line-strong);
+  border: 2px solid var(--color-ink);
   border-radius: var(--radius-sm);
   background: var(--color-paper-raised);
-  font: var(--text-md) var(--font-text);
+  font: 500 var(--text-md) var(--font-text);
   color: var(--color-ink);
 }
 
@@ -42,9 +43,12 @@
   min-height: 2.75rem;
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font: 600 var(--text-md) var(--font-ui);
+  background: var(--color-blue-deep);
+  box-shadow: var(--shade-edge);
+  color: var(--color-paper-raised);
+  font: 800 var(--text-sm) var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 

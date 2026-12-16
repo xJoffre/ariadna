@@ -10,13 +10,14 @@
 
 .title {
   margin: var(--space-2) 0 0;
-  font: 600 var(--text-2xl) / 1.2 var(--font-text);
+  font: 800 var(--text-2xl) / 1.2 var(--font-text);
+  text-transform: uppercase;
 }
 
 .description {
   margin: 0;
   max-width: 44ch;
-  font: var(--text-lg) / 1.5 var(--font-text);
+  font: 500 var(--text-md) / 1.6 var(--font-text);
   color: var(--color-ink-muted);
 }
 
@@ -28,8 +29,11 @@
   margin-top: var(--space-2);
   padding: 0 var(--space-6);
   border-radius: var(--radius-sm);
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font: 600 var(--text-md) var(--font-ui);
+  background: var(--color-blue-deep);
+  box-shadow: var(--shade-edge);
+  color: var(--color-paper-raised);
+  font: 800 var(--text-sm) var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   text-decoration: none;
 }

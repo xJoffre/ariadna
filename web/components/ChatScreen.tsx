@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowUp, ChevronUp, Lock, LogOut, Plug, RotateCcw, Square } from "lucide-react";
+import { ArrowUp, ChevronUp, Inbox, Lock, LogOut, Plug, RotateCcw, Square } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,8 +10,10 @@ import { citedNumbers } from "@/lib/citations";
 import { API_URL } from "@/lib/config";
 
 import { Answer } from "./Answer";
+import { ACTION_KINDS } from "./ApprovalsPanel";
 import styles from "./ChatScreen.module.css";
-import { SourcesPanel } from "./SourcesPanel";
+import { SidePanel, type Tab } from "./SidePanel";
+import { useActions } from "./useActions";
 
 type Turn = {
   id: number;
@@ -21,6 +23,7 @@ type Turn = {
   status: "searching" | "answering" | "done" | "failed";
   reason?: string;
   step?: { tool: string; detail: string };
+  proposals?: number;
 };
 
 const MANAGER_ROLES = new Set(["owner", "admin"]);
@@ -36,6 +39,8 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("sources");
+  const approvals = useActions();
   const controller = useRef<AbortController | null>(null);
   const lastTurnId = useRef(0);
   const thread = useRef<HTMLOListElement>(null);
@@ -65,6 +70,10 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
     try {
       await streamChat(question, request.signal, (event) => {
         if (event.type === "step") update(id, () => ({ step: { tool: event.tool, detail: event.detail } }));
+        if (event.type === "step" && event.tool in ACTION_KINDS) {
+          update(id, (turn) => ({ proposals: (turn.proposals ?? 0) + 1 }));
+          void approvals.refresh();
+        }
         if (event.type === "sources") update(id, () => ({ sources: event.sources, status: "answering" }));
         if (event.type === "token") update(id, (turn) => ({ answer: turn.answer + event.text }));
         if (event.type === "done") update(id, () => ({ status: "done" }));
@@ -94,6 +103,11 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
     onChanged();
   }
 
+  function review() {
+    setTab("approvals");
+    setSheetOpen(true);
+  }
+
   async function signOut() {
     await logout();
     onChanged();
@@ -102,7 +116,7 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
   return (
     <div className={styles.app}>
       <nav className={styles.rail}>
-        <Image src="/spool.svg" width={32} height={32} alt="Ariadna" unoptimized />
+        <Image src="/logo.svg" width={32} height={32} alt="Ariadna" unoptimized />
         <button className={styles.railButton} onClick={signOut} aria-label={t("auth:signOut")} title={t("auth:signOut")}>
           <LogOut size={18} aria-hidden />
         </button>
@@ -148,15 +162,22 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
               <li key={turn.id} className={styles.turn}>
                 <span className={styles.who}>{t("turn.you")}</span>
                 <p className={styles.question}>{turn.question}</p>
-                <TurnAnswer turn={turn} onRetry={() => ask(turn.question)} />
+                <TurnAnswer turn={turn} onRetry={() => ask(turn.question)} onReview={review} />
               </li>
             ))}
           </ol>
         )}
 
-        {sources.length > 0 && (
+        {(sources.length > 0 || approvals.pending > 0) && (
           <button className={styles.sheetToggle} onClick={() => setSheetOpen((open) => !open)} aria-expanded={sheetOpen}>
-            {sheetOpen ? t("sources.hide") : t("sources.show", { count: sources.length })}
+            {sheetOpen
+              ? t("panel.hide")
+              : [
+                  sources.length > 0 && t("sources.show", { count: sources.length }),
+                  approvals.pending > 0 && t("approvals.pending", { count: approvals.pending }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
             <ChevronUp size={16} aria-hidden className={sheetOpen ? styles.flipped : undefined} />
           </button>
         )}
@@ -192,13 +213,20 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
       </div>
 
       <aside className={sheetOpen ? `${styles.sources} ${styles.sheetOpen}` : styles.sources}>
-        <SourcesPanel sources={sources} cited={cited} onClose={() => setSheetOpen(false)} />
+        <SidePanel
+          tab={tab}
+          onTab={setTab}
+          sources={sources}
+          cited={cited}
+          approvals={approvals}
+          onClose={() => setSheetOpen(false)}
+        />
       </aside>
     </div>
   );
 }
 
-function TurnAnswer({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
+function TurnAnswer({ turn, onRetry, onReview }: { turn: Turn; onRetry: () => void; onReview: () => void }) {
   const { t } = useTranslation("chat");
 
   if (turn.status === "searching") {
@@ -240,6 +268,20 @@ function TurnAnswer({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
     <>
       <span className={styles.who}>{turn.status === "answering" ? t("turn.writing") : t("turn.assistant")}</span>
       <Answer text={turn.answer} sources={turn.sources} streaming={turn.status === "answering"} />
+      {(turn.proposals ?? 0) > 0 && (
+        <div className={`${styles.notice} ${styles.proposed}`}>
+          <span className={styles.kind}>
+            <Inbox size={15} aria-hidden />
+          </span>
+          <span>
+            {t("approvals.proposed", { count: turn.proposals })}
+            <span className={styles.noticeHint}>{t("approvals.proposedHint", { count: turn.proposals })}</span>
+          </span>
+          <button className={styles.pill} onClick={onReview}>
+            {t("approvals.review")}
+          </button>
+        </div>
+      )}
     </>
   );
 }
