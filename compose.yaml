@@ -50,6 +50,14 @@ services:
     ports:
       - "8000:8000"
 
+  mcp:
+    <<: *python
+    command: ["python", "-m", "ariadna.mcp_server"]
+    ports:
+      - "8001:8001"
+    healthcheck:
+      disable: true
+
   worker:
     <<: *python
     command: ["python", "-m", "ariadna.worker"]

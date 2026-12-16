@@ -3,10 +3,21 @@
   "connectGitHub": "Conectar GitHub",
   "connectDrive": "Conectar Google Drive",
   "connectSlack": "Conectar Slack",
+  "connectMcp": "Conectar cliente MCP",
   "create": {
     "title": "Crea tu organización",
     "description": "Ariadna separa los documentos y los permisos de cada organización. Empieza creando la tuya.",
     "name": "Nombre de la organización",
     "submit": "Crear organización"
+  },
+  "mcp": {
+    "title": "Conectar un cliente MCP",
+    "description": "Otros agentes, como Claude Code o Claude Desktop, podrán buscar y leer los documentos de {{organization}} con tus mismos permisos. El token caduca en {{days}} días.",
+    "command": "Ejecuta esto en tu terminal",
+    "once": "Guárdalo ahora: no se volverá a mostrar, y quien lo tenga verá lo mismo que tú.",
+    "failed": "No se pudo crear el token. Inténtalo de nuevo.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "close": "Cerrar"
   }
 }

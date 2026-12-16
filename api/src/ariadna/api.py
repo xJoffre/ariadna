@@ -2,7 +2,6 @@ import json
 import secrets
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -24,13 +23,14 @@ from ariadna import (
     github_connector,
     google,
     index_db,
+    mcp_tokens,
     search,
     slack,
     writes,
 )
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
-from ariadna.config import SECURE_COOKIES, WEB_URL
+from ariadna.config import MCP_URL, SECURE_COOKIES, WEB_URL
 from ariadna.db import organization_scope, pool
 
 SESSION_COOKIE = "ariadna_session"
@@ -128,17 +128,9 @@ OrganizationDatabase = Annotated[
     Connection, Depends(organization_database, scope="function")
 ]
 
-QUERY_EVENTS = ["query", "search"]
-QUERIES_PER_WINDOW = 10
-QUERY_WINDOW = timedelta(minutes=1)
-
 
 def within_quota(context: CurrentContext, connection: OrganizationDatabase) -> Context:
-    recent = audit_db.recent_events(
-        connection, context.user_id, QUERY_EVENTS, QUERY_WINDOW
-    )
-    if recent >= QUERIES_PER_WINDOW:
-        raise AccessDenied("rate_limited")
+    audit_db.check_quota(connection, context.user_id)
     return context
 
 
@@ -186,6 +178,12 @@ class OrganizationCreated(BaseModel):
 
 class OrganizationSelection(BaseModel):
     organization_id: UUID
+
+
+class McpToken(BaseModel):
+    token: str
+    url: str
+    expires_in_days: int
 
 
 class ChatQuestion(BaseModel):
@@ -348,15 +346,7 @@ def search_documents(
     connection: OrganizationDatabase,
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[search.Hit]:
-    hits = search.search(connection, context, q, k)
-    audit_db.record(
-        connection,
-        context.organization_id,
-        context.user_id,
-        "search",
-        {"query": q, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
-    )
-    return hits
+    return search.audited_search(connection, context, q, k, "search")
 
 
 @contextmanager
@@ -373,19 +363,15 @@ def agent_tools(
 ) -> tuple[agent.Searcher, agent.Reader, agent.Proposer]:
     def search_more(query: str) -> list[search.Hit]:
         with scoped_connection(context) as connection:
-            hits = search.search(connection, context, query, chat.TOP_K)
-            audit_db.record(
-                connection,
-                context.organization_id,
-                context.user_id,
-                "agent_search",
-                {"query": query, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+            return search.audited_search(
+                connection, context, query, chat.TOP_K, "agent_search"
             )
-            return hits
 
-    def read(document_id: UUID) -> str:
+    def read(document_id: UUID) -> str | None:
         with scoped_connection(context) as connection:
-            return index_db.document_content(connection, document_id)
+            return index_db.document_content(
+                connection, context.organization_id, context.user_id, document_id
+            )
 
     def propose(tool: str, arguments: dict[str, object]) -> actions.Action:
         with scoped_connection(context) as connection:
@@ -436,3 +422,14 @@ def reject_action(
     action_id: UUID, context: CurrentContext, connection: OrganizationDatabase
 ) -> actions.Action:
     return actions.reject(connection, context, action_id)
+
+
+@app.post("/mcp/tokens", status_code=201)
+def create_mcp_token(
+    context: CurrentContext, connection: OrganizationDatabase
+) -> McpToken:
+    return McpToken(
+        token=mcp_tokens.issue(connection, context),
+        url=MCP_URL,
+        expires_in_days=mcp_tokens.TOKEN_TTL.days,
+    )

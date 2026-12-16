@@ -36,4 +36,5 @@ os.environ.update(
     SLACK_CLIENT_ID="test",
     SLACK_CLIENT_SECRET="test",
     SLACK_REDIRECT_URI="http://localhost:8000/connections/slack/callback",
+    MCP_URL="http://localhost:8001/mcp",
 )

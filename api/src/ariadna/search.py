@@ -16,7 +16,7 @@ from litellm.exceptions import (
 from psycopg import Connection
 from pydantic import BaseModel
 
-from ariadna import index_db, llm
+from ariadna import audit_db, index_db, llm
 from ariadna.accounts import Context
 from ariadna.accounts_db import link_google_email
 from ariadna.config import DATABASE_URL
@@ -84,6 +84,20 @@ def search(
         logger.warning("Reranking failed, falling back to vector order: %r", error)
         return candidates[:k]
     return [candidates[index] for index in indices[:k]]
+
+
+def audited_search(
+    connection: Connection, context: Context, query: str, k: int, event: str
+) -> list[Hit]:
+    hits = search(connection, context, query, k)
+    audit_db.record(
+        connection,
+        context.organization_id,
+        context.user_id,
+        event,
+        {"query": query, "chunk_ids": [str(hit.chunk_id) for hit in hits]},
+    )
+    return hits
 
 
 if __name__ == "__main__":
@@ -173,6 +187,16 @@ if __name__ == "__main__":
         assert titles(organization_id, reader) == ["Secret"] * 5
         assert titles(organization_id, outsider) == ["Public"] * 5
         assert titles(other_organization_id, reader) == []
+
+        def content(organization: UUID, user: UUID, title: str) -> str | None:
+            return index_db.document_content(
+                connection, organization, user, documents[title]
+            )
+
+        assert content(organization_id, reader, "Secret") == "secreto"
+        assert content(organization_id, outsider, "Secret") is None
+        assert content(organization_id, outsider, "Public") == "público"
+        assert content(other_organization_id, reader, "Secret") is None
         connection.execute("SET LOCAL enable_seqscan = off")
         plan = "\n".join(
             row[0]

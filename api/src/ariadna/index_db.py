@@ -330,11 +330,40 @@ def drive_account_users(
     ]
 
 
-def document_content(connection: Connection, document_id: UUID) -> str:
+READABLE = """EXISTS (
+            SELECT 1
+            FROM document_access AS access
+            JOIN principals AS principal ON principal.id = access.principal_id
+            JOIN connections AS source ON source.id = principal.connection_id
+            JOIN users AS reader ON reader.id = %(user_id)s
+            WHERE access.document_id = {document}
+              AND access.confirmed_at > now() - %(access_ttl)s
+              AND (principal.kind = 'public'
+                   OR (principal.kind = 'user' AND source.source = 'github'
+                       AND principal.external_id = reader.github_user_id::text)
+                   OR (principal.kind = 'user' AND source.source = 'google_drive'
+                       AND principal.external_id = reader.google_email))
+          )"""
+
+
+def document_content(
+    connection: Connection, organization_id: UUID, user_id: UUID, document_id: UUID
+) -> str | None:
     row = connection.execute(
-        "SELECT content FROM documents WHERE id = %s", (document_id,)
+        f"""
+        SELECT document.content FROM documents AS document
+        WHERE document.id = %(document_id)s
+          AND document.organization_id = %(organization_id)s
+          AND {READABLE.format(document="document.id")}
+        """,
+        {
+            "document_id": document_id,
+            "organization_id": organization_id,
+            "user_id": user_id,
+            "access_ttl": ACCESS_TTL,
+        },
     ).fetchone()
-    return "" if row is None else row[0]
+    return None if row is None else row[0]
 
 
 def embedding_dimensions(connection: Connection) -> int:
@@ -391,26 +420,13 @@ def search_chunks(
     k: int,
 ) -> list[tuple[UUID, UUID, str, str, str, float]]:
     return connection.execute(
-        """
+        f"""
         SELECT chunk.id, document.id, document.title, document.url, chunk.content,
                chunk.embedding <=> %(vector)s::vector
         FROM chunks AS chunk
         JOIN documents AS document ON document.id = chunk.document_id
         WHERE chunk.organization_id = %(organization_id)s
-          AND EXISTS (
-            SELECT 1
-            FROM document_access AS access
-            JOIN principals AS principal ON principal.id = access.principal_id
-            JOIN connections AS source ON source.id = principal.connection_id
-            JOIN users AS reader ON reader.id = %(user_id)s
-            WHERE access.document_id = chunk.document_id
-              AND access.confirmed_at > now() - %(access_ttl)s
-              AND (principal.kind = 'public'
-                   OR (principal.kind = 'user' AND source.source = 'github'
-                       AND principal.external_id = reader.github_user_id::text)
-                   OR (principal.kind = 'user' AND source.source = 'google_drive'
-                       AND principal.external_id = reader.google_email))
-          )
+          AND {READABLE.format(document="chunk.document_id")}
         ORDER BY chunk.embedding <=> %(vector)s::vector
         LIMIT %(k)s
         """,

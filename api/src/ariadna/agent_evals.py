@@ -30,9 +30,11 @@ def tools(
         with organization_scope(connection, context.organization_id):
             return search.search(connection, context, query, chat.TOP_K, embed, rerank)
 
-    def read(document_id: UUID) -> str:
+    def read(document_id: UUID) -> str | None:
         with organization_scope(connection, context.organization_id):
-            return index_db.document_content(connection, document_id)
+            return index_db.document_content(
+                connection, context.organization_id, context.user_id, document_id
+            )
 
     def propose(tool: str, arguments: dict[str, Any]) -> actions.Action:
         with organization_scope(connection, context.organization_id):
