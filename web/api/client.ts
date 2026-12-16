@@ -10,6 +10,7 @@ import type {
   ChatEvent,
   ChatQuestion,
   Context,
+  DemoPersona,
   Denied,
   GithubWebhook202,
   GoogleCallbackParams,
@@ -334,6 +335,147 @@ export const getLogoutUrl = () => {
 export const logout = async ( options?: Parameters<typeof request>[1]): Promise<logoutResponse> => {
 
   return request<logoutResponse>(getLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type demoPersonasResponse200 = {
+  data: DemoPersona[]
+  status: 200
+}
+
+export type demoPersonasResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type demoPersonasResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type demoPersonasResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type demoPersonasResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type demoPersonasResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type demoPersonasResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type demoPersonasResponseSuccess = (demoPersonasResponse200) & {
+  headers: Headers;
+};
+export type demoPersonasResponseError = (demoPersonasResponse400 | demoPersonasResponse401 | demoPersonasResponse403 | demoPersonasResponse404 | demoPersonasResponse409 | demoPersonasResponse429) & {
+  headers: Headers;
+};
+
+export type demoPersonasResponse = (demoPersonasResponseSuccess | demoPersonasResponseError)
+
+export const getDemoPersonasUrl = () => {
+
+
+
+
+  return `/auth/demo`
+}
+
+/**
+ * @summary Demo Personas
+ */
+export const demoPersonas = async ( options?: Parameters<typeof request>[1]): Promise<demoPersonasResponse> => {
+
+  return request<demoPersonasResponse>(getDemoPersonasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type signInAsPersonaResponse204 = {
+  data: void
+  status: 204
+}
+
+export type signInAsPersonaResponse400 = {
+  data: Denied
+  status: 400
+}
+
+export type signInAsPersonaResponse401 = {
+  data: Denied
+  status: 401
+}
+
+export type signInAsPersonaResponse403 = {
+  data: Denied
+  status: 403
+}
+
+export type signInAsPersonaResponse404 = {
+  data: Denied
+  status: 404
+}
+
+export type signInAsPersonaResponse409 = {
+  data: Denied
+  status: 409
+}
+
+export type signInAsPersonaResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type signInAsPersonaResponse429 = {
+  data: Denied
+  status: 429
+}
+
+export type signInAsPersonaResponseSuccess = (signInAsPersonaResponse204) & {
+  headers: Headers;
+};
+export type signInAsPersonaResponseError = (signInAsPersonaResponse400 | signInAsPersonaResponse401 | signInAsPersonaResponse403 | signInAsPersonaResponse404 | signInAsPersonaResponse409 | signInAsPersonaResponse422 | signInAsPersonaResponse429) & {
+  headers: Headers;
+};
+
+export type signInAsPersonaResponse = (signInAsPersonaResponseSuccess | signInAsPersonaResponseError)
+
+export const getSignInAsPersonaUrl = (index: number,) => {
+
+
+
+
+  return `/auth/demo/${index}`
+}
+
+/**
+ * @summary Sign In As Persona
+ */
+export const signInAsPersona = async (index: number, options?: Parameters<typeof request>[1]): Promise<signInAsPersonaResponse> => {
+
+  return request<signInAsPersonaResponse>(getSignInAsPersonaUrl(index),
   {
     ...options,
     method: 'POST'

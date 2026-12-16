@@ -135,21 +135,27 @@ export function ChatScreen({ profile, onChanged }: { profile: ProfileOutput; onC
               ))}
             </select>
           </label>
-          {MANAGER_ROLES.has(organization.role) && (
-            <a className={styles.pill} href={`${API_URL}${getInstallGithubUrl()}`}>
-              <Plug size={15} aria-hidden />
-              {t("organization:connectGitHub")}
-            </a>
+          {profile.demo ? (
+            <span className={styles.demoBadge}>{t("organization:demoBadge")}</span>
+          ) : (
+            <>
+              {MANAGER_ROLES.has(organization.role) && (
+                <a className={styles.pill} href={`${API_URL}${getInstallGithubUrl()}`}>
+                  <Plug size={15} aria-hidden />
+                  {t("organization:connectGitHub")}
+                </a>
+              )}
+              <a className={styles.pill} href={`${API_URL}${getInstallGoogleUrl()}`}>
+                <Plug size={15} aria-hidden />
+                {t("organization:connectDrive")}
+              </a>
+              <a className={styles.pill} href={`${API_URL}${getInstallSlackUrl()}`}>
+                <Plug size={15} aria-hidden />
+                {t("organization:connectSlack")}
+              </a>
+              <McpConnect buttonClassName={styles.pill} organization={organization.name} />
+            </>
           )}
-          <a className={styles.pill} href={`${API_URL}${getInstallGoogleUrl()}`}>
-            <Plug size={15} aria-hidden />
-            {t("organization:connectDrive")}
-          </a>
-          <a className={styles.pill} href={`${API_URL}${getInstallSlackUrl()}`}>
-            <Plug size={15} aria-hidden />
-            {t("organization:connectSlack")}
-          </a>
-          <McpConnect buttonClassName={styles.pill} organization={organization.name} />
         </header>
 
         {turns.length === 0 ? (

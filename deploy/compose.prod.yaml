@@ -1,0 +1,62 @@
+x-production: &production
+  environment:
+    OLLAMA_API_BASE: http://ollama:11434
+  restart: unless-stopped
+
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []
+
+  api:
+    <<: *production
+    ports: !reset []
+
+  worker:
+    <<: *production
+
+  mcp:
+    <<: *production
+    ports: !reset []
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN:?set DOMAIN in .env}/api
+    restart: unless-stopped
+    ports: !reset []
+
+  observability:
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.22
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+
+  webhooks-github:
+    image: node:26-alpine
+    command: ["npx", "--yes", "smee-client@5.0.0", "--url", "${SMEE_GITHUB_URL:?set SMEE_GITHUB_URL in .env}", "--target", "http://api:8000/webhooks/github"]
+    restart: unless-stopped
+
+  webhooks-google:
+    image: node:26-alpine
+    command: ["npx", "--yes", "smee-client@5.0.0", "--url", "${SMEE_GOOGLE_URL:?set SMEE_GOOGLE_URL in .env}", "--target", "http://api:8000/webhooks/google"]
+    restart: unless-stopped
+
+volumes:
+  ollama:
+  caddy:

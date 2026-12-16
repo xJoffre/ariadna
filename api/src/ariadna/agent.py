@@ -86,6 +86,10 @@ TOOLS = [
     ),
 ]
 
+READ_TOOLS = [
+    tool for tool in TOOLS if tool["function"]["name"] in (SEARCH_TOOL, READ_TOOL)
+]
+
 logger = logging.getLogger(__name__)
 
 Searcher = Callable[[str], list[Hit]]
@@ -184,6 +188,7 @@ def events(
     step: Stepper = llm.agent_step,
     count: chat.TokenCounter = llm.count_tokens,
     clock: Callable[[], float] = time.monotonic,
+    tools: list[dict[str, Any]] = TOOLS,
 ) -> Iterator[ChatEvent]:
     library = Library()
     documents = library.add(hits)
@@ -209,7 +214,7 @@ def events(
             )
             step_started = time.perf_counter()
             try:
-                texts = text_deltas(step(messages, None if last else TOOLS), calls)
+                texts = text_deltas(step(messages, None if last else tools), calls)
                 sources = list(library.sources.values())
                 answer = chat.filter_links(
                     chat.filter_citations(texts, {source.number for source in sources}),

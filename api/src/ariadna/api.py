@@ -32,7 +32,7 @@ from ariadna import (
 )
 from ariadna.accounts import AccessDenied, AccountStore, Context, Membership, Profile
 from ariadna.accounts_db import PostgresAccountStore
-from ariadna.config import MCP_URL, SECURE_COOKIES, WEB_URL
+from ariadna.config import DEMO_MODE, DEMO_PERSONAS, MCP_URL, SECURE_COOKIES, WEB_URL
 from ariadna.db import organization_scope, pool
 
 SESSION_COOKIE = "ariadna_session"
@@ -58,6 +58,8 @@ STATUS_BY_REASON = {
     "rate_limited": 429,
     "action_not_found": 404,
     "action_not_pending": 409,
+    "unknown_persona": 404,
+    "demo_read_only": 403,
 }
 
 
@@ -169,6 +171,14 @@ def back_to_web(cookie: str) -> RedirectResponse:
     return response
 
 
+def writable() -> None:
+    if DEMO_MODE:
+        raise AccessDenied("demo_read_only")
+
+
+Writable = [Depends(writable)]
+
+
 def check_state(state: str, expected: str | None) -> None:
     if expected is None or not secrets.compare_digest(state, expected):
         raise AccessDenied("invalid_oauth_state")
@@ -184,6 +194,11 @@ class OrganizationCreated(BaseModel):
 
 class OrganizationSelection(BaseModel):
     organization_id: UUID
+
+
+class DemoPersona(BaseModel):
+    index: int
+    name: str
 
 
 class McpToken(BaseModel):
@@ -229,12 +244,30 @@ def logout(store: Store, response: Response, token: SessionToken = None) -> None
     response.delete_cookie(SESSION_COOKIE)
 
 
+@app.get("/auth/demo")
+def demo_personas() -> list[DemoPersona]:
+    return [
+        DemoPersona(index=index, name=name)
+        for index, (name, _) in enumerate(DEMO_PERSONAS)
+    ]
+
+
+@app.post("/auth/demo/{index}", status_code=204)
+def sign_in_as_persona(index: int, store: Store, response: Response) -> None:
+    if not 0 <= index < len(DEMO_PERSONAS):
+        raise AccessDenied("unknown_persona")
+    token = accounts.sign_in_as(store, DEMO_PERSONAS[index][1])
+    set_cookie(
+        response, SESSION_COOKIE, token, int(accounts.SESSION_TTL.total_seconds())
+    )
+
+
 @app.get("/me")
 def me(store: Store, token: SessionToken = None) -> Profile:
-    return accounts.profile(store, token)
+    return accounts.profile(store, token).model_copy(update={"demo": DEMO_MODE})
 
 
-@app.post("/organizations", status_code=201)
+@app.post("/organizations", status_code=201, dependencies=Writable)
 def create_organization(
     body: OrganizationCreate, store: Store, token: SessionToken = None
 ) -> OrganizationCreated:
@@ -255,7 +288,7 @@ def current_organization(context: CurrentContext) -> Context:
     return context
 
 
-@app.get("/connections/github/install")
+@app.get("/connections/github/install", dependencies=Writable)
 def install_github(context: CurrentContext) -> RedirectResponse:
     github_connector.require_manager(context)
     return redirect_with_state(github.install_url, INSTALL_STATE_COOKIE)
@@ -274,7 +307,7 @@ def setup_github(
     return back_to_web(INSTALL_STATE_COOKIE)
 
 
-@app.get("/connections/google/install")
+@app.get("/connections/google/install", dependencies=Writable)
 def install_google(context: CurrentContext) -> RedirectResponse:
     return redirect_with_state(google.authorize_url, GOOGLE_STATE_COOKIE)
 
@@ -292,7 +325,7 @@ def google_callback(
     return back_to_web(GOOGLE_STATE_COOKIE)
 
 
-@app.get("/connections/slack/install")
+@app.get("/connections/slack/install", dependencies=Writable)
 def install_slack(context: CurrentContext) -> RedirectResponse:
     return redirect_with_state(slack.authorize_url, SLACK_STATE_COOKIE)
 
@@ -407,7 +440,14 @@ def ask(
         },
     )
     return StreamingResponse(
-        chat.server_sent(agent.events(body.question, hits, *agent_tools(context))),
+        chat.server_sent(
+            agent.events(
+                body.question,
+                hits,
+                *agent_tools(context),
+                tools=agent.READ_TOOLS if DEMO_MODE else agent.TOOLS,
+            )
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -420,21 +460,21 @@ def list_actions(
     return actions.mine(connection, context)
 
 
-@app.post("/actions/{action_id}/approve")
+@app.post("/actions/{action_id}/approve", dependencies=Writable)
 def approve_action(action_id: UUID, context: CurrentContext) -> actions.Action:
     return actions.approve(
         lambda: scoped_connection(context), context, action_id, writes.EXECUTORS
     )
 
 
-@app.post("/actions/{action_id}/reject")
+@app.post("/actions/{action_id}/reject", dependencies=Writable)
 def reject_action(
     action_id: UUID, context: CurrentContext, connection: OrganizationDatabase
 ) -> actions.Action:
     return actions.reject(connection, context, action_id)
 
 
-@app.post("/mcp/tokens", status_code=201)
+@app.post("/mcp/tokens", status_code=201, dependencies=Writable)
 def create_mcp_token(
     context: CurrentContext, connection: OrganizationDatabase
 ) -> McpToken:

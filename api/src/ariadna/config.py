@@ -37,5 +37,11 @@ SLACK_CLIENT_SECRET = required("SLACK_CLIENT_SECRET")
 SLACK_REDIRECT_URI = required("SLACK_REDIRECT_URI")
 MCP_URL = required("MCP_URL")
 OTEL_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+DEMO_PERSONAS = [
+    tuple(item.strip().rsplit("=", 1))
+    for item in os.environ.get("DEMO_PERSONAS", "").split(";")
+    if item.strip()
+]
+DEMO_MODE = bool(DEMO_PERSONAS)
 GITHUB_APP_PRIVATE_KEY = (ROOT / required("GITHUB_APP_PRIVATE_KEY_FILE")).read_text()
 SECURE_COOKIES = WEB_URL.startswith("https://")

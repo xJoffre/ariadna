@@ -33,6 +33,7 @@ class Profile(BaseModel, frozen=True):
     user_id: UUID
     organization_id: UUID | None
     organizations: list[Membership]
+    demo: bool
 
 
 class AccessDenied(Exception):
@@ -49,6 +50,8 @@ class AccountStore(Protocol):
     def save_credentials(
         self, user_id: UUID, provider: str, tokens: dict[str, Any]
     ) -> None: ...
+
+    def user_id_by_email(self, email: str) -> UUID | None: ...
 
     def create_session(
         self, token_hash: bytes, user_id: UUID, expires_at: datetime
@@ -81,9 +84,20 @@ def sign_in(
     user_id = store.upsert_github_user(github_user_id, email.lower(), name)
     if tokens:
         store.save_credentials(user_id, "github", tokens)
+    return start_session(store, user_id)
+
+
+def start_session(store: AccountStore, user_id: UUID) -> str:
     token = secrets.token_urlsafe(32)
     store.create_session(hash_token(token), user_id, datetime.now(UTC) + SESSION_TTL)
     return token
+
+
+def sign_in_as(store: AccountStore, email: str) -> str:
+    user_id = store.user_id_by_email(email.lower())
+    if user_id is None:
+        raise AccessDenied("unknown_persona")
+    return start_session(store, user_id)
 
 
 def sign_out(store: AccountStore, token: str | None) -> None:
@@ -104,6 +118,7 @@ def profile(store: AccountStore, token: str | None) -> Profile:
         user_id=session.user_id,
         organization_id=session.organization_id,
         organizations=store.memberships(session.user_id),
+        demo=False,
     )
 
 

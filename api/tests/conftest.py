@@ -17,9 +17,15 @@ class InMemoryAccountStore:
         self.roles: dict[tuple[UUID, UUID], str] = {}
         self.sessions: dict[bytes, tuple[UUID, UUID | None]] = {}
         self.credentials: dict[tuple[UUID, str], dict] = {}
+        self.emails: dict[str, UUID] = {}
 
     def upsert_github_user(self, github_user_id: int, email: str, name: str) -> UUID:
-        return self.users.setdefault(github_user_id, uuid4())
+        user_id = self.users.setdefault(github_user_id, uuid4())
+        self.emails[email] = user_id
+        return user_id
+
+    def user_id_by_email(self, email: str) -> UUID | None:
+        return self.emails.get(email)
 
     def save_credentials(self, user_id: UUID, provider: str, tokens: dict) -> None:
         self.credentials[(user_id, provider)] = tokens

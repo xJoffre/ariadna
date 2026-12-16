@@ -12,6 +12,7 @@ export * from './chatEvent.zod';
 export * from './chatQuestion.zod';
 export * from './context.zod';
 export * from './createOrganizationBody.zod';
+export * from './demoPersona.zod';
 export * from './denied.zod';
 export * from './doneEvent.zod';
 export * from './errorEvent.zod';

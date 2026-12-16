@@ -34,7 +34,7 @@ export function Ariadna() {
   }, []);
 
   if (session.state === "loading") return null;
-  if (session.state === "signedOut") return <SignIn />;
+  if (session.state === "signedOut") return <SignIn onSignedIn={reload} />;
   if (session.profile.organizations.length === 0) return <CreateOrganization onCreated={reload} />;
   return <ChatScreen key={session.profile.organization_id} profile={session.profile} onChanged={reload} />;
 }

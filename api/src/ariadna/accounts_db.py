@@ -84,6 +84,12 @@ class PostgresAccountStore:
     ) -> None:
         credentials.save(self.connection, user_id, provider, tokens)
 
+    def user_id_by_email(self, email: str) -> UUID | None:
+        row = self.connection.execute(
+            "SELECT id FROM users WHERE email = %s", (email,)
+        ).fetchone()
+        return None if row is None else row[0]
+
     def create_session(
         self, token_hash: bytes, user_id: UUID, expires_at: datetime
     ) -> None:

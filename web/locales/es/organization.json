@@ -19,5 +19,6 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "close": "Cerrar"
-  }
+  },
+  "demoBadge": "Demo de solo lectura"
 }

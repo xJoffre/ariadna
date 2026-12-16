@@ -36,4 +36,22 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.personas {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.hint {
+  max-width: 44ch;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-yellow-soft);
+  box-shadow: inset 6px 0 0 var(--color-yellow);
+  font: 600 var(--text-sm) / 1.5 var(--font-text);
+  text-align: left;
 }

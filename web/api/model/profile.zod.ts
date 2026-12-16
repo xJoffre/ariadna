@@ -13,7 +13,8 @@ export const Profile = zod.object({
   "organization_id": zod.uuid(),
   "name": zod.string(),
   "role": zod.string()
-}))
+})),
+  "demo": zod.boolean()
 })
 
 export type Profile = zod.input<typeof Profile>;
