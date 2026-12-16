@@ -38,72 +38,52 @@ Cita cada afirmación con el número de su documento entre corchetes, por ejempl
 Escribe en texto plano, sin formato Markdown, y sin enlaces, direcciones web ni imágenes: las fuentes ya se muestran aparte.
 Si los documentos no contienen la respuesta, di que no lo sabes y no cites nada."""
 FINAL_REQUEST = "Ya no puedes usar más herramientas. Responde ahora con lo que tienes y, si falta algo, dilo."
+
+
+def function_tool(
+    name: str, description: str, **parameters: tuple[str, str]
+) -> dict[str, Any]:
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    key: {"type": kind, "description": text}
+                    for key, (kind, text) in parameters.items()
+                },
+                "required": list(parameters),
+            },
+        },
+    }
+
+
 TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": SEARCH_TOOL,
-            "description": "Busca en los documentos de la organización a los que tiene acceso el usuario.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {"type": "string", "description": "Qué buscar"}
-                },
-                "required": ["query"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": READ_TOOL,
-            "description": "Lee entero un documento que ya apareció en una búsqueda, por su número.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "number": {"type": "integer", "description": "Número del documento"}
-                },
-                "required": ["number"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": ISSUE_TOOL,
-            "description": "Propone crear un issue de GitHub a nombre del usuario, solo si el usuario lo pide. No se crea hasta que el usuario lo apruebe.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "repository": {
-                        "type": "string",
-                        "description": "Repositorio, como propietario/nombre",
-                    },
-                    "title": {"type": "string", "description": "Título del issue"},
-                    "body": {"type": "string", "description": "Descripción del issue"},
-                },
-                "required": ["repository", "title", "body"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": MESSAGE_TOOL,
-            "description": "Propone publicar un mensaje en un canal de Slack a nombre del usuario, solo si el usuario lo pide. No se publica hasta que el usuario lo apruebe.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "channel": {
-                        "type": "string",
-                        "description": "Canal, como #general",
-                    },
-                    "text": {"type": "string", "description": "Texto del mensaje"},
-                },
-                "required": ["channel", "text"],
-            },
-        },
-    },
+    function_tool(
+        SEARCH_TOOL,
+        "Busca en los documentos de la organización a los que tiene acceso el usuario.",
+        query=("string", "Qué buscar"),
+    ),
+    function_tool(
+        READ_TOOL,
+        "Lee entero un documento que ya apareció en una búsqueda, por su número.",
+        number=("integer", "Número del documento"),
+    ),
+    function_tool(
+        ISSUE_TOOL,
+        "Propone crear un issue de GitHub a nombre del usuario, solo si el usuario lo pide. No se crea hasta que el usuario lo apruebe.",
+        repository=("string", "Repositorio, como propietario/nombre"),
+        title=("string", "Título del issue"),
+        body=("string", "Descripción del issue"),
+    ),
+    function_tool(
+        MESSAGE_TOOL,
+        "Propone publicar un mensaje en un canal de Slack a nombre del usuario, solo si el usuario lo pide. No se publica hasta que el usuario lo apruebe.",
+        channel=("string", "Canal, como #general"),
+        text=("string", "Texto del mensaje"),
+    ),
 ]
 
 logger = logging.getLogger(__name__)
